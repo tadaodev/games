@@ -10,91 +10,123 @@
 </head>
 <body>
   <div id="app">
-    <!-- Top HUD -->
-    <header class="hud">
+    <!-- Top Tactical RPG HUD -->
+    <header class="rpg-hud">
       <div class="hud-left">
-        <button id="btn-stages" class="icon-btn" title="Stages" aria-label="Stages">🗺️</button>
-        <div class="stage-info">
+        <button id="btn-stages" class="rpg-icon-btn" title="Stage Map" aria-label="Stage Map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/>
+            <line x1="9" y1="3" x2="9" y2="18"/>
+            <line x1="15" y1="6" x2="15" y2="21"/>
+          </svg>
+        </button>
+        <div class="stage-crest">
           <div id="stage-label" class="stage-title">STAGE 1</div>
           <div id="stage-sub" class="stage-sub">Sky Dive!</div>
         </div>
       </div>
 
       <div class="hud-center">
-        <div class="stat-pill">
+        <div class="rpg-stat">
           <span class="stat-label">MOVES</span>
           <span id="moves-val" class="stat-val">0 / 5</span>
         </div>
-        <div class="stat-pill par-pill">
+        <div class="rpg-stat par-stat">
           <span class="stat-label">★3 PAR</span>
           <span id="par-val" class="stat-val">1</span>
         </div>
       </div>
 
       <div class="hud-right">
-        <button id="btn-undo" class="icon-btn" title="Undo" aria-label="Undo">↩️</button>
-        <button id="btn-reset" class="icon-btn" title="Restart" aria-label="Restart">🔄</button>
-        <button id="btn-mute" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-undo" class="rpg-icon-btn" title="Undo Move" aria-label="Undo Move">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5"/>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+          </svg>
+        </button>
+        <button id="btn-reset" class="rpg-icon-btn" title="Restart Stage" aria-label="Restart Stage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+        <button id="btn-mute" class="rpg-icon-btn" title="Toggle Audio" aria-label="Toggle Audio">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- Status / Hint Banner -->
-    <div id="status-bar" class="status-bar">
-      <span id="status-badge" class="badge sky">SKY DIVE BONUS: 2 DMG · NO POP-UP</span>
-      <span id="status-hint" class="hint-text">Tap any tile to dive in!</span>
+    <!-- Status Ribbon -->
+    <div id="status-bar" class="status-ribbon">
+      <span id="status-badge" class="ribbon-badge sky">SKY DIVE: 2 DMG · NO POP-UP</span>
+      <span id="status-hint" class="ribbon-hint">Tap any tile to dive in!</span>
     </div>
 
-    <!-- Main Canvas Board -->
+    <!-- Isometric Floating Island Canvas -->
     <main class="board-wrap">
-      <canvas id="game-canvas" width="520" height="520"></canvas>
+      <canvas id="game-canvas" width="600" height="520"></canvas>
 
-      <!-- Sora Half-Board Choice Overlay -->
-      <div id="half-picker" class="half-picker hidden">
-        <div class="half-picker-card">
-          <div class="half-picker-title">✨ SKY BEAM (2 DMG)</div>
-          <p class="half-picker-desc">Choose which half to blast (No Pop-up):</p>
+      <!-- Sora Half-Board Choice Modal -->
+      <div id="half-picker" class="overlay hidden">
+        <div class="rpg-modal">
+          <div class="modal-ribbon">SKY BEAM · 2 DMG</div>
+          <p class="modal-sub">Choose which half of the island to blast<br/>(Enemies take 2 DMG · No Pop-up)</p>
           <div class="half-picker-btns">
-            <button id="btn-half-top" class="btn-primary half-btn">⬆ TOP HALF</button>
-            <button id="btn-half-bottom" class="btn-primary half-btn">⬇ BOTTOM HALF</button>
+            <button id="btn-half-top" class="rpg-btn blue">▲ TOP HALF</button>
+            <button id="btn-half-bottom" class="rpg-btn blue">▼ BOTTOM HALF</button>
           </div>
-          <button id="btn-half-cancel" class="btn-ghost">Cancel</button>
+          <button id="btn-half-cancel" class="rpg-btn ghost">Cancel</button>
         </div>
       </div>
 
       <!-- Result Overlay (Victory / Defeat) -->
       <div id="result-overlay" class="overlay hidden">
-        <div class="modal-card">
+        <div class="rpg-modal result-modal">
           <div id="result-stars" class="result-stars">★★★</div>
-          <h2 id="result-title">STAGE CLEAR!</h2>
-          <p id="result-desc">Cleared in 1 move!</p>
+          <h2 id="result-title" class="modal-heading">STAGE CLEAR!</h2>
+          <p id="result-desc" class="modal-sub">Cleared in 1 move!</p>
           <div class="modal-actions">
-            <button id="btn-retry-modal" class="btn-secondary">🔄 Retry</button>
-            <button id="btn-next-modal" class="btn-primary">Next Stage ▶</button>
+            <button id="btn-retry-modal" class="rpg-btn wood">Retry</button>
+            <button id="btn-next-modal" class="rpg-btn green">Next Stage ▶</button>
           </div>
         </div>
       </div>
 
       <!-- Stage Select Overlay -->
       <div id="stage-overlay" class="overlay hidden">
-        <div class="modal-card stage-modal">
+        <div class="rpg-modal stage-modal">
           <div class="modal-head">
-            <h2>Select Stage</h2>
-            <button id="btn-close-stages" class="icon-btn small">✕</button>
+            <h2 class="modal-heading">WORLD MAP</h2>
+            <button id="btn-close-stages" class="rpg-icon-btn small" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
           </div>
           <div id="stage-grid" class="stage-grid"></div>
         </div>
       </div>
     </main>
 
-    <!-- Bottom Action Bar: 5 Heroes + Skill Button -->
-    <footer class="bottom-bar">
+    <!-- Bottom Command Deck: 5 Heroes + Special Skill Command -->
+    <footer class="command-deck">
       <div class="hero-strip" id="hero-strip"></div>
-      <div class="skill-panel">
-        <button id="btn-skill" class="skill-btn">
-          <span id="skill-icon" class="skill-icon">⚔️</span>
+      <div class="skill-row">
+        <button id="btn-skill" class="rpg-skill-btn">
+          <span id="skill-icon" class="skill-emblem"></span>
           <span class="skill-text">
             <strong id="skill-name">Spin Slash</strong>
-            <small id="skill-desc">+4 tiles · 3 DMG · No Pop-up</small>
+            <small id="skill-desc">+4 adjacent · 3 DMG · No Pop-up</small>
           </span>
           <span id="skill-uses" class="skill-uses">x2</span>
         </button>
