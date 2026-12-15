@@ -30,11 +30,21 @@
         <div id="select-hero-grid" class="select-hero-grid"></div>
 
         <div id="selected-hero-detail" class="selected-hero-detail">
-          <div class="detail-head">
-            <strong id="detail-hero-name">Popo · Knight</strong>
-            <span id="detail-hero-score" class="detail-score">BEST: 0 pt · ★0/36</span>
+          <div class="detail-preview-wrap">
+            <canvas id="skill-preview-canvas" width="210" height="126"></canvas>
           </div>
-          <div id="detail-hero-skill" class="detail-skill">Spin Slash — +4 adjacent · 3 DMG · No Pop-up (x2)</div>
+          <div class="detail-info">
+            <div class="detail-head">
+              <strong id="detail-hero-name">Popo · Knight</strong>
+              <span id="detail-hero-score" class="detail-score">BEST: 0 pt · ★0/36</span>
+            </div>
+            <div id="detail-skill-title" class="detail-skill-title">Spin Slash</div>
+            <div id="detail-skill-tags" class="detail-skill-tags">
+              <span class="tag-pill dmg">3 DMG</span>
+              <span class="tag-pill uses">x2</span>
+              <span class="tag-pill nopop">NO POP-UP</span>
+            </div>
+          </div>
         </div>
 
         <button id="btn-start-game" class="rpg-btn green start-btn">▶ START ADVENTURE</button>

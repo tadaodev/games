@@ -94,7 +94,10 @@
   const elSelectHeroGrid = document.getElementById("select-hero-grid");
   const elDetailHeroName = document.getElementById("detail-hero-name");
   const elDetailHeroScore = document.getElementById("detail-hero-score");
-  const elDetailHeroSkill = document.getElementById("detail-hero-skill");
+  const elDetailSkillTitle = document.getElementById("detail-skill-title");
+  const elDetailSkillTags = document.getElementById("detail-skill-tags");
+  const previewCanvas = document.getElementById("skill-preview-canvas");
+  const pCtx = previewCanvas.getContext("2d");
   const btnStartGame = document.getElementById("btn-start-game");
   const btnHeroMenu = document.getElementById("btn-hero-menu");
   const elActiveHeroChip = document.getElementById("active-hero-chip");
@@ -516,9 +519,233 @@
     const h = currentHero();
     const { totalScore, totalStars } = getHeroTotals(h.id);
     const maxStars = window.STOMP_STAGES.length * 3;
+    const dmgVal = h.mode === "instant_cross3" ? 3 : h.mode === "instant_all1" ? 1 : 2;
     elDetailHeroName.textContent = `${h.name} · ${h.role}`;
     elDetailHeroScore.textContent = `BEST: ${totalScore.toLocaleString()} pt · ★${totalStars}/${maxStars}`;
-    elDetailHeroSkill.textContent = `${h.skillName} — ${h.skillDesc} (x${h.maxUses})`;
+    elDetailSkillTitle.textContent = h.skillName;
+    elDetailSkillTags.innerHTML = `
+      <span class="tag-pill dmg">${dmgVal} DMG</span>
+      <span class="tag-pill uses">x${h.maxUses}</span>
+      <span class="tag-pill nopop">NO POP-UP</span>
+    `;
+    previewTimer = 0;
+  }
+
+  // Live 3x3 Isometric Skill Preview Renderer (Zero-Text Visual Skill Demo!)
+  let previewTimer = 0;
+  function renderSkillPreview(dt) {
+    if (elTitleScreen.classList.contains("hidden")) return;
+    previewTimer += dt;
+    const w = 176;
+    const h = 112;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (previewCanvas.width !== w * dpr || previewCanvas.height !== h * dpr) {
+      previewCanvas.width = w * dpr;
+      previewCanvas.height = h * dpr;
+    }
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pCtx.clearRect(0, 0, w, h);
+
+    // Sky backdrop
+    const bgImg = images["bg_meadow"];
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      pCtx.drawImage(bgImg, 0, -24, w, w);
+    } else {
+      pCtx.fillStyle = "#2563eb";
+      pCtx.fillRect(0, 0, w, h);
+    }
+
+    const hero = currentHero();
+    const cycle = 2.5;
+    const loopCount = Math.floor(previewTimer / cycle);
+    const t = previewTimer % cycle;
+    const isWindup = t >= 0.55 && t < 0.95;
+    const isHit = t >= 0.95 && t < 1.85;
+    const isWin = t >= 1.85;
+    const hitProg = isHit ? (t - 0.95) / 0.9 : 0;
+
+    // 3x3 Mini Isometric Geometry
+    const tw = 44;
+    const th = 23;
+    const ox = w / 2;
+    const oy = 32;
+    const pt = (r, c) => ({ x: ox + (c - r) * (tw / 2), y: oy + (c + r) * (th / 2) });
+
+    // Define demo setup per hero
+    let heroTile = { r: 1, c: 1 };
+    let targetTiles = [];
+    let slimes = [];
+    let dmgText = "-2";
+
+    if (hero.mode === "instant_cross3") {
+      heroTile = { r: 1, c: 1 };
+      targetTiles = [{ r: 0, c: 1 }, { r: 2, c: 1 }, { r: 1, c: 0 }, { r: 1, c: 2 }];
+      slimes = targetTiles.map((p) => ({ ...p, frame: 2 })); // HP3 Kings!
+      dmgText = "-3";
+    } else if (hero.mode === "target_line2") {
+      heroTile = { r: 2, c: 0 };
+      targetTiles = [{ r: 1, c: 1 }, { r: 0, c: 2 }];
+      slimes = targetTiles.map((p) => ({ ...p, frame: 1 })); // HP2 Helmets!
+      dmgText = "-2";
+    } else if (hero.mode === "instant_random3") {
+      heroTile = { r: 2, c: 1 };
+      targetTiles = [{ r: 0, c: 0 }, { r: 0, c: 2 }, { r: 1, c: 1 }];
+      slimes = targetTiles.map((p) => ({ ...p, frame: 1 }));
+      dmgText = "-2";
+    } else if (hero.mode === "instant_all1") {
+      heroTile = { r: 1, c: 1 };
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        if (!(r === 1 && c === 1)) targetTiles.push({ r, c });
+      }
+      slimes = targetTiles.map((p) => ({ ...p, frame: 0 })); // HP1 Greens!
+      dmgText = "-1";
+    } else {
+      // Sora: alternates TOP HALF and BOTTOM HALF each loop!
+      heroTile = { r: 1, c: 1 };
+      const topHalf = loopCount % 2 === 0;
+      const rows = topHalf ? [0, 1] : [1, 2];
+      for (const r of rows) for (let c = 0; c < 3; c++) {
+        targetTiles.push({ r, c });
+      }
+      slimes = targetTiles.filter((p) => !(p.r === 1 && p.c === 1)).map((p) => ({ ...p, frame: 1 }));
+      dmgText = "-2";
+    }
+
+    const targetSet = new Set(targetTiles.map((p) => `${p.r},${p.c}`));
+    const shakeX = isHit && hitProg < 0.35 ? (Math.random() - 0.5) * 4 : 0;
+    const shakeY = isHit && hitProg < 0.35 ? (Math.random() - 0.5) * 4 : 0;
+
+    pCtx.save();
+    pCtx.translate(shakeX, shakeY);
+
+    // Draw 3x3 hand-painted tiles
+    const tileImg = images["tile_meadow"];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const { x, y } = pt(r, c);
+        if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+          const dw = tw * 1.05;
+          const dh = dw * (tileImg.naturalHeight / tileImg.naturalWidth);
+          pCtx.drawImage(tileImg, x - dw / 2, y - th * 0.52, dw, dh);
+        }
+        if ((isWindup || isHit) && targetSet.has(`${r},${c}`)) {
+          pCtx.beginPath();
+          pCtx.moveTo(x, y - th / 2 + 1);
+          pCtx.lineTo(x + tw / 2 - 1, y);
+          pCtx.lineTo(x, y + th / 2 - 1);
+          pCtx.lineTo(x - tw / 2 + 1, y);
+          pCtx.closePath();
+          pCtx.fillStyle = isHit ? "rgba(253, 224, 71, 0.55)" : "rgba(239, 68, 68, 0.42)";
+          pCtx.fill();
+          pCtx.strokeStyle = "#fde047";
+          pCtx.lineWidth = 1.5;
+          pCtx.stroke();
+        }
+      }
+    }
+
+    // Helper to draw sprite cell onto preview canvas
+    const drawMini = (img, fIdx, cx, cy, sz, sx = 1, sy = 1) => {
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      const col = fIdx % 3;
+      const row = Math.floor(fIdx / 3);
+      pCtx.save();
+      pCtx.translate(cx, cy);
+      pCtx.scale(sx, sy);
+      pCtx.drawImage(img, col * CELL_SPRITE, row * CELL_SPRITE, CELL_SPRITE, CELL_SPRITE, -sz / 2, -sz / 2, sz, sz);
+      pCtx.restore();
+    };
+
+    // Draw slimes (alive before hit, squishing/vanishing on hit)
+    const slimeImg = images["slimes"];
+    for (const s of slimes) {
+      if (isWin) continue;
+      const pos = pt(s.r, s.c);
+      if (!isHit) {
+        const hop = Math.abs(Math.sin(previewTimer * 5 + s.r + s.c)) * 3;
+        drawMini(slimeImg, s.frame, pos.x, pos.y - 8 - hop, 28);
+      } else if (hitProg < 0.45) {
+        pCtx.save();
+        pCtx.globalAlpha = 1 - hitProg / 0.45;
+        drawMini(slimeImg, s.frame + 3, pos.x, pos.y - 4, 28, 1.3, 0.5);
+        pCtx.restore();
+      }
+    }
+
+    // Draw Hero (with dash motion for Kage!)
+    const heroImg = images[hero.id];
+    let hPos = pt(heroTile.r, heroTile.c);
+    if (hero.mode === "target_line2" && (isHit || isWin)) {
+      const dest = pt(0, 2);
+      const p = isWin ? 1 : Math.min(1, hitProg * 2.5);
+      hPos = { x: hPos.x + (dest.x - hPos.x) * p, y: hPos.y + (dest.y - hPos.y) * p };
+    }
+    const hPose = isWin ? 4 : isHit ? 3 : isWindup ? 2 : 0;
+    const hBob = hPose === 0 ? Math.abs(Math.sin(previewTimer * 5)) * 4 : 0;
+    drawMini(heroImg, hPose, hPos.x, hPos.y - 12 - hBob, 38);
+
+    // Custom Skill VFX on mini-board!
+    if (isHit && hitProg < 0.75) {
+      const a = 1 - hitProg / 0.75;
+      pCtx.save();
+      pCtx.globalAlpha = a;
+      if (hero.mode === "instant_cross3") {
+        pCtx.strokeStyle = "#fde047";
+        pCtx.lineWidth = 4;
+        pCtx.beginPath();
+        pCtx.ellipse(hPos.x, hPos.y, 12 + hitProg * 42, 6 + hitProg * 22, 0, 0, Math.PI * 2);
+        pCtx.stroke();
+      } else if (hero.mode === "target_line2") {
+        const s0 = pt(2, 0), s1 = pt(0, 2);
+        pCtx.strokeStyle = "#ef4444";
+        pCtx.lineWidth = 6 * a + 2;
+        pCtx.lineCap = "round";
+        pCtx.beginPath();
+        pCtx.moveTo(s0.x, s0.y - 8);
+        pCtx.lineTo(s1.x, s1.y - 8);
+        pCtx.stroke();
+      } else if (hero.mode === "instant_random3") {
+        for (const s of slimes) {
+          const sp = pt(s.r, s.c);
+          pCtx.strokeStyle = "#fde047";
+          pCtx.lineWidth = 4;
+          pCtx.beginPath();
+          pCtx.moveTo(sp.x + 26 * (1 - hitProg), sp.y - 48 * (1 - hitProg));
+          pCtx.lineTo(sp.x, sp.y - 4);
+          pCtx.stroke();
+        }
+      } else if (hero.mode === "instant_all1" || hero.mode === "pick_half2") {
+        const col = hero.mode === "instant_all1" ? "#f97316" : "#38bdf8";
+        for (const tTile of targetTiles) {
+          const tp = pt(tTile.r, tTile.c);
+          pCtx.fillStyle = col;
+          pCtx.fillRect(tp.x - 6, tp.y - 65, 12, 65);
+        }
+      }
+
+      // Floating damage number
+      pCtx.font = '900 13px "Trebuchet MS", sans-serif';
+      pCtx.textAlign = "center";
+      pCtx.lineWidth = 3;
+      pCtx.strokeStyle = "#2b160a";
+      pCtx.fillStyle = "#fde047";
+      const labelPos = pt(slimes[0].r, slimes[0].c);
+      pCtx.strokeText(dmgText, labelPos.x, labelPos.y - 16 - hitProg * 14);
+      pCtx.fillText(dmgText, labelPos.x, labelPos.y - 16 - hitProg * 14);
+      pCtx.restore();
+    }
+
+    // Sora half-mode label badge
+    if (hero.mode === "pick_half2") {
+      pCtx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      pCtx.fillRect(4, 4, 72, 16);
+      pCtx.font = '900 9px "Trebuchet MS", sans-serif';
+      pCtx.fillStyle = "#fde047";
+      pCtx.textAlign = "left";
+      pCtx.fillText(loopCount % 2 === 0 ? "▲ TOP HALF" : "▼ BOT HALF", 8, 15);
+    }
+
+    pCtx.restore();
   }
 
   function openHeroSelect() {
@@ -1745,6 +1972,7 @@
     lastTs = ts;
     update(dt);
     render();
+    renderSkillPreview(dt);
     requestAnimationFrame(loop);
   }
 
