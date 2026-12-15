@@ -1284,7 +1284,7 @@
 
   btnTapStart.addEventListener("click", () => {
     window.SFX.setMode("select");
-    window.SFX.click();
+    window.SFX.startChime();
     window.SFX.startBgm();
     elLogoScreen.classList.add("hidden");
     buildHeroSelectScreen();
@@ -1292,7 +1292,7 @@
   });
 
   btnStartGame.addEventListener("click", () => {
-    window.SFX.click();
+    window.SFX.startChime();
     elTitleScreen.classList.add("hidden");
     loadStage(stageIdx);
   });

@@ -472,6 +472,28 @@
       this.playTone({ type: "triangle", freq: 660, endFreq: 880, duration: 0.055, gain: 0.1 });
     }
 
+    startChime() {
+      // Sparkling "Kira-ri-ra-ri-n!" ascending chime
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+      notes.forEach((f, i) => {
+        const isLast = i === notes.length - 1;
+        this.playTone({
+          type: "sine",
+          freq: f,
+          duration: isLast ? 0.42 : 0.14,
+          gain: isLast ? 0.16 : 0.12,
+          delay: i * 0.048
+        });
+        this.playTone({
+          type: "triangle",
+          freq: f * 2,
+          duration: isLast ? 0.35 : 0.1,
+          gain: isLast ? 0.06 : 0.04,
+          delay: i * 0.048
+        });
+      });
+    }
+
     victory(isGrandFinale = false) {
       // Stop battle BGM so the victory fanfare rings out cleanly!
       this.stopBgm();
