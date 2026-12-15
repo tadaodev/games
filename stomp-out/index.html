@@ -10,12 +10,22 @@
 </head>
 <body>
   <div id="app">
-    <!-- Hero Select / Title Screen -->
-    <section id="title-screen" class="title-screen">
-      <div class="title-card">
+    <!-- 1. Game Logo Title Screen -->
+    <section id="logo-screen" class="logo-screen">
+      <div class="logo-stage">
         <div class="title-brand">tocoon PRESENTS</div>
-        <h1 class="game-logo">STOMP OUT!</h1>
-        <p class="title-tagline">Choose your Hero — Scores &amp; Stars are tracked per Hero!</p>
+        <img src="./assets/logo.png" alt="STOMP OUT!" class="hero-logo-img" />
+        <p class="logo-sub">Tactical Dive-Stomp Puzzle</p>
+        <button id="btn-tap-start" class="rpg-btn green tap-start-btn">▶ TAP TO START</button>
+        <div class="logo-copy">&copy; 2026 tocoon</div>
+      </div>
+    </section>
+
+    <!-- 2. Hero Select Screen -->
+    <section id="title-screen" class="title-screen hidden">
+      <div class="title-card">
+        <img src="./assets/logo.png" alt="STOMP OUT!" class="mini-logo-img" />
+        <p class="title-tagline">Select your Hero — Scores &amp; Stars are ranked per Hero!</p>
 
         <div id="select-hero-grid" class="select-hero-grid"></div>
 
@@ -24,7 +34,7 @@
             <strong id="detail-hero-name">Popo · Knight</strong>
             <span id="detail-hero-score" class="detail-score">BEST: 0 pt · ★0/36</span>
           </div>
-          <div id="detail-hero-skill" class="detail-skill">⚔️ Spin Slash — +4 adjacent · 3 DMG · No Pop-up (x2)</div>
+          <div id="detail-hero-skill" class="detail-skill">Spin Slash — +4 adjacent · 3 DMG · No Pop-up (x2)</div>
         </div>
 
         <button id="btn-start-game" class="rpg-btn green start-btn">▶ START ADVENTURE</button>

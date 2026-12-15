@@ -88,6 +88,8 @@
   const elTotalScoreVal = document.getElementById("total-score-val");
   const elStatusBadge = document.getElementById("status-badge");
   const elStatusHint = document.getElementById("status-hint");
+  const elLogoScreen = document.getElementById("logo-screen");
+  const btnTapStart = document.getElementById("btn-tap-start");
   const elTitleScreen = document.getElementById("title-screen");
   const elSelectHeroGrid = document.getElementById("select-hero-grid");
   const elDetailHeroName = document.getElementById("detail-hero-name");
@@ -1030,6 +1032,14 @@
     window.SFX.setEnabled(next);
     syncMuteIcon(next);
     if (next) window.SFX.click();
+  });
+
+  btnTapStart.addEventListener("click", () => {
+    window.SFX.click();
+    window.SFX.startBgm();
+    elLogoScreen.classList.add("hidden");
+    buildHeroSelectScreen();
+    elTitleScreen.classList.remove("hidden");
   });
 
   btnStartGame.addEventListener("click", () => {
