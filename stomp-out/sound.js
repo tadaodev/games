@@ -1,36 +1,131 @@
 /**
- * Rich Web Audio Tactical RPG BGM Sequencer & Layered SFX for Stomp Out!
- * Inspired by bright handheld Tactical RPG soundtracks (Flute + Harp + Warm Bass + Snare).
- * Zero external audio files — instant startup, gapless loop, full pause/mute support.
+ * Rich Web Audio Tactical RPG BGM Sequencer (4 World Biome Themes) & Layered SFX for Stomp Out!
+ * Zero external audio files — instant startup, gapless loop, automatic biome track switching.
  */
 (function (global) {
   const NOTE_FREQ = {
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
-    C6: 1046.50
+    A2: 110.00, B2: 123.47,
+    C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Gs3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
+    C6: 1046.50, D6: 1174.66, E6: 1318.51
   };
 
-  // 32-step (8-bar in 8th notes) bright heroic Tactical RPG loop (C major / G major feel)
-  const MELODY = [
-    "G4", "C5", "E5", "G5",  "F5", "E5", "D5", null,
-    "E5", "D5", "C5", "A4",  "B4", "C5", "D5", null,
-    "G4", "C5", "E5", "G5",  "A5", "G5", "F5", "E5",
-    "D5", "E5", "F5", "D5",  "C5", null, "G4", null
-  ];
-
-  const HARP = [
-    "C4", "E4", "G4", "C5",  "F4", "A4", "C5", "F4",
-    "A3", "C4", "E4", "A4",  "G3", "B3", "D4", "G4",
-    "C4", "E4", "G4", "C5",  "F4", "A4", "C5", "A4",
-    "G3", "B3", "D4", "G4",  "C4", "G4", "E4", "C4"
-  ];
-
-  const BASS = [
-    "C3", null, "G3", null,  "F3", null, "C3", null,
-    "A3", null, "E3", null,  "G3", null, "D3", null,
-    "C3", null, "G3", null,  "F3", null, "A3", null,
-    "G3", null, "G3", null,  "C3", null, "G3", null
+  // 4 distinct 32-step Tactical RPG world themes
+  const BIOME_TRACKS = [
+    // 0: Emerald Sky Meadow — Bright Heroic Adventure (C Major)
+    {
+      stepMs: 195,
+      leadWave: "triangle",
+      arpWave: "sine",
+      bassWave: "triangle",
+      snareFreq: 3200,
+      snareGain: 0.055,
+      melody: [
+        "G4", "C5", "E5", "G5",  "F5", "E5", "D5", null,
+        "E5", "D5", "C5", "A4",  "B4", "C5", "D5", null,
+        "G4", "C5", "E5", "G5",  "A5", "G5", "F5", "E5",
+        "D5", "E5", "F5", "D5",  "C5", null, "G4", null
+      ],
+      arp: [
+        "C4", "E4", "G4", "C5",  "F4", "A4", "C5", "F4",
+        "A3", "C4", "E4", "A4",  "G3", "B3", "D4", "G4",
+        "C4", "E4", "G4", "C5",  "F4", "A4", "C5", "A4",
+        "G3", "B3", "D4", "G4",  "C4", "G4", "E4", "C4"
+      ],
+      bass: [
+        "C3", null, "G3", null,  "F3", null, "C3", null,
+        "A3", null, "E3", null,  "G3", null, "D3", null,
+        "C3", null, "G3", null,  "F3", null, "A3", null,
+        "G3", null, "G3", null,  "C3", null, "G3", null
+      ]
+    },
+    // 1: Sunset Canyon Ruins — Warm Exotic Adventure (D Dorian)
+    {
+      stepMs: 210,
+      leadWave: "sawtooth",
+      leadGain: 0.11,
+      arpWave: "triangle",
+      bassWave: "triangle",
+      snareFreq: 2100,
+      snareGain: 0.06,
+      melody: [
+        "D5", null, "F5", "E5",  "D5", "C5", "A4", null,
+        "B4", "C5", "D5", "F5",  "E5", null, "C5", null,
+        "D5", "E5", "F5", "A5",  "G5", "F5", "E5", "D5",
+        "C5", "A4", "B4", "C5",  "D5", null, "A4", null
+      ],
+      arp: [
+        "D4", "A4", "F4", "A4",  "C4", "G4", "E4", "G4",
+        "G3", "D4", "B3", "D4",  "A3", "E4", "C4", "E4",
+        "D4", "A4", "F4", "A4",  "G4", "D5", "B4", "D5",
+        "C4", "G4", "E4", "G4",  "D4", "A4", "F4", "D4"
+      ],
+      bass: [
+        "D3", null, "A3", null,  "C3", null, "G3", null,
+        "G3", null, "D3", null,  "A3", null, "E3", null,
+        "D3", null, "A3", null,  "G3", null, "D3", null,
+        "C3", null, "G3", null,  "D3", null, "A3", null
+      ]
+    },
+    // 2: Crystal Twilight Coast — Mystical Starlit Bells (A Minor)
+    {
+      stepMs: 225,
+      leadWave: "sine",
+      leadGain: 0.24,
+      arpWave: "sine",
+      bassWave: "sine",
+      snareFreq: 4800,
+      snareGain: 0.03,
+      melody: [
+        "E5", null, "A5", "B5",  "C6", null, "B5", "A5",
+        "G5", null, "E5", "D5",  "E5", null, null, null,
+        "F5", null, "A5", "G5",  "E5", null, "C5", "D5",
+        "E5", "G5", "B5", "G5",  "A5", null, null, null
+      ],
+      arp: [
+        "A4", "C5", "E5", "A5",  "F4", "A4", "C5", "F5",
+        "C4", "E4", "G4", "C5",  "G4", "B4", "D5", "G5",
+        "F4", "A4", "C5", "F5",  "C4", "E4", "G4", "C5",
+        "E4", "Gs4", "B4", "E5", "A4", "E5", "C5", "A4"
+      ],
+      bass: [
+        "A2", null, "E3", null,  "F3", null, "C3", null,
+        "C3", null, "G3", null,  "G3", null, "D3", null,
+        "F3", null, "C3", null,  "C3", null, "G3", null,
+        "E3", null, "B3", null,  "A2", null, "E3", null
+      ]
+    },
+    // 3: Volcanic Sky Castle — Driving Boss Showdown (D Minor)
+    {
+      stepMs: 162,
+      leadWave: "sawtooth",
+      leadGain: 0.13,
+      arpWave: "square",
+      arpGain: 0.045,
+      bassWave: "sawtooth",
+      bassGain: 0.14,
+      snareFreq: 2600,
+      snareGain: 0.08,
+      melody: [
+        "D5", "D5", "F5", "D5",  "A5", null, "Gs5", "A5",
+        "Bb5", "A5", "G5", "F5", "E5", null, "Cs5", null,
+        "D5", "F5", "A5", "D6",  "C6", "Bb5", "A5", "G5",
+        "F5", "E5", "F5", "G5",  "A5", null, "D5", null
+      ],
+      arp: [
+        "D4", "F4", "A4", "D5",  "D4", "F4", "A4", "D5",
+        "Bb3", "D4", "F4", "Bb4","A3", "Cs4", "E4", "A4",
+        "D4", "F4", "A4", "D5",  "G3", "Bb3", "D4", "G4",
+        "A3", "Cs4", "E4", "A4", "D4", "A4", "F4", "D4"
+      ],
+      bass: [
+        "D3", "D3", "A3", null,  "D3", "D3", "F3", null,
+        "Bb3", null, "F3", null, "A3", "A3", "E3", null,
+        "D3", "D3", "A3", null,  "G3", "G3", "D3", null,
+        "A3", null, "A3", "E3",  "D3", null, "A3", null
+      ]
+    }
   ];
 
   class SoundManager {
@@ -44,6 +139,7 @@
       this.bgmEnabled = true;
       this.bgmTimer = null;
       this.stepIdx = 0;
+      this.biomeIdx = 0;
       this.paused = false;
     }
 
@@ -58,14 +154,13 @@
         this.masterGain.connect(this.ctx.destination);
 
         this.bgmGain = this.ctx.createGain();
-        this.bgmGain.gain.value = 0.32;
+        this.bgmGain.gain.value = 0.3;
         this.bgmGain.connect(this.masterGain);
 
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = 0.9;
         this.sfxGain.connect(this.masterGain);
 
-        // Pre-build white noise buffer for snare, slashes, explosions
         const len = Math.floor(this.ctx.sampleRate * 0.6);
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
@@ -77,12 +172,23 @@
       return this.ctx;
     }
 
+    setBiome(idx) {
+      const next = Math.max(0, Math.min(BIOME_TRACKS.length - 1, idx));
+      if (next === this.biomeIdx) return;
+      this.biomeIdx = next;
+      this.stepIdx = 0;
+      if (this.bgmTimer) {
+        this.stopBgm();
+        this.startBgm();
+      }
+    }
+
     startBgm() {
       if (!this.enabled || !this.bgmEnabled || this.paused) return;
       const ctx = this.ensureContext();
       if (!ctx || this.bgmTimer) return;
-      const stepMs = 195; // ~154 BPM eighth notes — upbeat tactical bounce!
-      this.bgmTimer = setInterval(() => this._tickBgm(), stepMs);
+      const track = BIOME_TRACKS[this.biomeIdx];
+      this.bgmTimer = setInterval(() => this._tickBgm(), track.stepMs);
     }
 
     stopBgm() {
@@ -112,64 +218,68 @@
 
     _tickBgm() {
       if (!this.enabled || !this.bgmEnabled || this.paused || !this.ctx || this.ctx.state !== "running") return;
-      const i = this.stepIdx % MELODY.length;
+      const track = BIOME_TRACKS[this.biomeIdx];
+      const i = this.stepIdx % track.melody.length;
       const now = this.ctx.currentTime + 0.01;
+      const stepSec = track.stepMs / 1000;
 
-      // 1. Flute/Oboe lead
-      const mNote = MELODY[i];
+      // 1. Lead melody
+      const mNote = track.melody[i];
       if (mNote && NOTE_FREQ[mNote]) {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = "triangle";
+        osc.type = track.leadWave || "triangle";
         osc.frequency.setValueAtTime(NOTE_FREQ[mNote], now);
+        const peak = track.leadGain || 0.21;
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.22, now + 0.025);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        g.gain.linearRampToValueAtTime(peak, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + stepSec * 1.15);
         osc.connect(g);
         g.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.2);
+        osc.stop(now + stepSec * 1.2);
       }
 
-      // 2. Harp arpeggio
-      const hNote = HARP[i];
+      // 2. Arpeggio / Chime accompaniment
+      const hNote = track.arp[i];
       if (hNote && NOTE_FREQ[hNote]) {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = "sine";
+        osc.type = track.arpWave || "sine";
         osc.frequency.setValueAtTime(NOTE_FREQ[hNote], now);
-        g.gain.setValueAtTime(0.11, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        g.gain.setValueAtTime(track.arpGain || 0.1, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + stepSec * 0.9);
         osc.connect(g);
         g.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.17);
+        osc.stop(now + stepSec * 0.95);
       }
 
-      // 3. Warm Bass
-      const bNote = BASS[i];
+      // 3. Bass
+      const bNote = track.bass[i];
       if (bNote && NOTE_FREQ[bNote]) {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = "triangle";
+        osc.type = track.bassWave || "triangle";
         osc.frequency.setValueAtTime(NOTE_FREQ[bNote], now);
-        g.gain.setValueAtTime(0.22, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        g.gain.setValueAtTime(track.bassGain || 0.21, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + stepSec * 1.35);
         osc.connect(g);
         g.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.3);
+        osc.stop(now + stepSec * 1.4);
       }
 
-      // 4. Light marching snare / hi-hat on off-beats
-      if (i % 4 === 2 && this.noiseBuffer) {
+      // 4. Percussion (snare/hi-hat; extra drive on Boss Castle)
+      const hitPerc = this.biomeIdx === 3 ? (i % 2 === 1) : (i % 4 === 2);
+      if (hitPerc && this.noiseBuffer) {
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const filt = this.ctx.createBiquadFilter();
         filt.type = "highpass";
-        filt.frequency.value = 3200;
+        filt.frequency.value = track.snareFreq || 3200;
         const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.055, now);
+        g.gain.setValueAtTime(track.snareGain || 0.055, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
         src.connect(filt);
         filt.connect(g);
@@ -253,25 +363,20 @@
 
     skill(mode = "default") {
       if (mode === "instant_cross3") {
-        // Metallic spin slash!
         this.playNoise({ duration: 0.24, gain: 0.25, freq: 2600, filterType: "highpass", delay: 0.05 });
         this.playTone({ type: "sawtooth", freq: 620, endFreq: 180, duration: 0.22, gain: 0.18, delay: 0.05 });
         this.playTone({ type: "triangle", freq: 1100, endFreq: 1650, duration: 0.14, gain: 0.14 });
       } else if (mode === "target_line2") {
-        // Ninja dash whoosh + iai slash
         this.playNoise({ duration: 0.22, gain: 0.26, freq: 3400, filterType: "bandpass" });
         this.playTone({ type: "sawtooth", freq: 920, endFreq: 260, duration: 0.2, gain: 0.17 });
       } else if (mode === "instant_random3") {
-        // Sparkly star rain chimes
         [784, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
           this.playTone({ type: "sine", freq: f, endFreq: f * 1.25, duration: 0.16, gain: 0.14, delay: idx * 0.055 });
         });
       } else if (mode === "instant_all1") {
-        // Massive earthquake rumble
         this.playNoise({ duration: 0.48, gain: 0.32, freq: 280, filterType: "lowpass", delay: 0.06 });
         this.playTone({ type: "sawtooth", freq: 110, endFreq: 28, duration: 0.45, gain: 0.28, delay: 0.06 });
       } else if (mode === "pick_half2") {
-        // Radiant angelic sky beam chord
         [523.25, 659.25, 783.99, 1046.5].forEach((f) => {
           this.playTone({ type: "triangle", freq: f, endFreq: f * 1.04, duration: 0.42, gain: 0.12, delay: 0.06 });
         });
@@ -293,7 +398,7 @@
     }
 
     fail() {
-      const notes = [392, 349.23, 311.13, 246.94];
+      const notes = [392, 349.23, 311.13, 261.63];
       notes.forEach((n, i) => {
         this.playTone({ type: "sawtooth", freq: n, duration: 0.2, gain: 0.1, delay: i * 0.11 });
       });

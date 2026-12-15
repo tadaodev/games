@@ -439,6 +439,7 @@
 
   function loadStage(idx) {
     stageIdx = Math.max(0, Math.min(window.STOMP_STAGES.length - 1, idx));
+    window.SFX.setBiome(Math.floor(stageIdx / 3));
     const st = currentStage();
     gridSize = st.grid.length;
     grid = st.grid.map((row) =>
