@@ -898,7 +898,7 @@
       gameState = "victory";
       heroPose = 4;
       window.SFX.victory(stageIdx === window.STOMP_STAGES.length - 1);
-      const stars = moves <= st.par ? 3 : moves <= st.par + 2 ? 2 : 1;
+      const stars = moves <= st.par ? 3 : moves <= st.par + 2 ? 2 : moves <= st.par + 5 ? 1 : 0;
       const basePts = 1000;
       const remainingMoves = Math.max(0, st.maxMoves - moves);
       const turnBonus = remainingMoves * 300;
