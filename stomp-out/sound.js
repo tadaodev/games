@@ -11,6 +11,37 @@
     C6: 1046.50, D6: 1174.66, E6: 1318.51
   };
 
+  // Dedicated Hero Select / Party Prep Theme (Warm Bouncy G Major)
+  const SELECT_TRACK = {
+    stepMs: 205,
+    leadWave: "triangle",
+    leadGain: 0.19,
+    arpWave: "sine",
+    arpGain: 0.11,
+    bassWave: "triangle",
+    bassGain: 0.18,
+    snareFreq: 4000,
+    snareGain: 0.035,
+    melody: [
+      "B4", "D5", "G5", null,  "Fs5", "E5", "D5", null,
+      "E5", "G5", "Fs5", "D5", "E5", null, "B4", null,
+      "C5", "E5", "G5", "A5",  "G5", "Fs5", "E5", "D5",
+      "E5", "D5", "B4", "A4",  "G4", null, "D5", null
+    ],
+    arp: [
+      "G3", "B3", "D4", "G4",  "D4", "Fs4", "A4", "D5",
+      "E3", "G3", "B3", "E4",  "B3", "D4", "Fs4", "B4",
+      "C4", "E4", "G4", "C5",  "G3", "B3", "D4", "G4",
+      "A3", "C4", "E4", "A4",  "D4", "Fs4", "A4", "D5"
+    ],
+    bass: [
+      "G3", null, "D3", null,  "D3", null, "A3", null,
+      "E3", null, "B2", null,  "B2", null, "Fs3", null,
+      "C3", null, "G3", null,  "G3", null, "D3", null,
+      "A3", null, "E3", null,  "D3", null, "A3", null
+    ]
+  };
+
   // 4 distinct 32-step Tactical RPG world themes
   const BIOME_TRACKS = [
     // 0: Emerald Sky Meadow — Bright Heroic Adventure (C Major)
@@ -140,6 +171,7 @@
       this.bgmTimer = null;
       this.stepIdx = 0;
       this.biomeIdx = 0;
+      this.mode = "select"; // "select" | "stage"
       this.paused = false;
     }
 
@@ -172,10 +204,27 @@
       return this.ctx;
     }
 
+    _activeTrack() {
+      return this.mode === "select" ? SELECT_TRACK : BIOME_TRACKS[this.biomeIdx];
+    }
+
+    setMode(mode) {
+      if (mode !== "select" && mode !== "stage") return;
+      if (this.mode === mode) return;
+      this.mode = mode;
+      this.stepIdx = 0;
+      if (this.bgmTimer) {
+        this.stopBgm();
+        this.startBgm();
+      }
+    }
+
     setBiome(idx) {
       const next = Math.max(0, Math.min(BIOME_TRACKS.length - 1, idx));
-      if (next === this.biomeIdx) return;
+      const changed = this.mode !== "stage" || next !== this.biomeIdx;
+      this.mode = "stage";
       this.biomeIdx = next;
+      if (!changed) return;
       this.stepIdx = 0;
       if (this.bgmTimer) {
         this.stopBgm();
@@ -187,7 +236,7 @@
       if (!this.enabled || !this.bgmEnabled || this.paused) return;
       const ctx = this.ensureContext();
       if (!ctx || this.bgmTimer) return;
-      const track = BIOME_TRACKS[this.biomeIdx];
+      const track = this._activeTrack();
       this.bgmTimer = setInterval(() => this._tickBgm(), track.stepMs);
     }
 
@@ -218,7 +267,7 @@
 
     _tickBgm() {
       if (!this.enabled || !this.bgmEnabled || this.paused || !this.ctx || this.ctx.state !== "running") return;
-      const track = BIOME_TRACKS[this.biomeIdx];
+      const track = this._activeTrack();
       const i = this.stepIdx % track.melody.length;
       const now = this.ctx.currentTime + 0.01;
       const stepSec = track.stepMs / 1000;
@@ -271,7 +320,7 @@
       }
 
       // 4. Percussion (snare/hi-hat; extra drive on Boss Castle)
-      const hitPerc = this.biomeIdx === 3 ? (i % 2 === 1) : (i % 4 === 2);
+      const hitPerc = (this.mode === "stage" && this.biomeIdx === 3) ? (i % 2 === 1) : (i % 4 === 2);
       if (hitPerc && this.noiseBuffer) {
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;

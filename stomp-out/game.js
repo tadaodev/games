@@ -466,8 +466,9 @@
 
   function loadStage(idx) {
     stageIdx = Math.max(0, Math.min(window.STOMP_STAGES.length - 1, idx));
-    window.SFX.setBiome(Math.floor(stageIdx / 3));
-    if (elLogoScreen.classList.contains("hidden") && elTitleScreen.classList.contains("hidden")) {
+    const isGameplayVisible = elLogoScreen.classList.contains("hidden") && elTitleScreen.classList.contains("hidden");
+    if (isGameplayVisible) {
+      window.SFX.setBiome(Math.floor(stageIdx / 3));
       window.SFX.startBgm();
     }
     const st = currentStage();
@@ -754,6 +755,8 @@
   function openHeroSelect() {
     if (gameState === "animating") return;
     window.SFX.click();
+    window.SFX.setMode("select");
+    window.SFX.startBgm();
     buildHeroSelectScreen();
     elTitleScreen.classList.remove("hidden");
   }
@@ -1265,6 +1268,7 @@
   });
 
   btnTapStart.addEventListener("click", () => {
+    window.SFX.setMode("select");
     window.SFX.click();
     window.SFX.startBgm();
     elLogoScreen.classList.add("hidden");
