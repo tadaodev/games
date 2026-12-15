@@ -165,6 +165,8 @@
       name: "Emerald Sky",
       bgKey: "bg_meadow",
       bgSrc: "./assets/bg/bg_meadow.webp",
+      tileKey: "tile_meadow",
+      tileSrc: "./assets/tiles/tile_meadow.png",
       sky: ["#0284c7", "#38bdf8", "#7dd3fc", "#1d4ed8", "#1e3a8a"],
       tileA: "#74d152",
       tileA2: "#4ca635",
@@ -187,6 +189,8 @@
       name: "Sunset Ruins",
       bgKey: "bg_sunset",
       bgSrc: "./assets/bg/bg_sunset.webp",
+      tileKey: "tile_sunset",
+      tileSrc: "./assets/tiles/tile_sunset.png",
       sky: ["#7c2d12", "#ea580c", "#fb923c", "#f59e0b", "#451a03"],
       tileA: "#a3c04e",
       tileA2: "#738f2c",
@@ -209,6 +213,8 @@
       name: "Crystal Twilight",
       bgKey: "bg_twilight",
       bgSrc: "./assets/bg/bg_twilight.webp",
+      tileKey: "tile_twilight",
+      tileSrc: "./assets/tiles/tile_twilight.png",
       sky: ["#0f172a", "#312e81", "#4c1d95", "#1e1b4b", "#090d1f"],
       tileA: "#38d9c4",
       tileA2: "#169c8e",
@@ -231,6 +237,8 @@
       name: "Slime Castle",
       bgKey: "bg_castle",
       bgSrc: "./assets/bg/bg_castle.webp",
+      tileKey: "tile_castle",
+      tileSrc: "./assets/tiles/tile_castle.png",
       sky: ["#1c0a0a", "#7f1d1d", "#991b1b", "#450a0a", "#140707"],
       tileA: "#7b8290",
       tileA2: "#525866",
@@ -279,7 +287,8 @@
     const entries = [
       ["slimes", "./assets/sprites/slimes.png"],
       ...HEROES.map((h) => [h.id, h.sprite]),
-      ...BIOMES.map((b) => [b.bgKey, b.bgSrc])
+      ...BIOMES.map((b) => [b.bgKey, b.bgSrc]),
+      ...BIOMES.map((b) => [b.tileKey, b.tileSrc])
     ];
     let loaded = 0;
     return new Promise((resolve) => {
@@ -1029,105 +1038,49 @@
     const { x, y } = tileCenter(r, c);
     const hw = view.tw / 2;
     const hh = view.th / 2;
-    const bh = view.blockH;
     const isAlt = (r + c) % 2 === 0;
+    const tileImg = images[b.tileKey];
 
-    // Left cliff face (layered stone/earth)
-    ctx.beginPath();
-    ctx.moveTo(x - hw, y);
-    ctx.lineTo(x, y + hh);
-    ctx.lineTo(x, y + hh + bh);
-    ctx.lineTo(x - hw, y + bh);
-    ctx.closePath();
-    ctx.fillStyle = isAlt ? b.cliffL1 : b.cliffL2;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(20, 12, 6, 0.55)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+      // Hand-painted isometric terrain cube sprite!
+      const dw = view.tw * 1.04;
+      const dh = dw * (tileImg.naturalHeight / tileImg.naturalWidth);
+      ctx.drawImage(tileImg, x - dw / 2, y - hh * 1.04, dw, dh);
 
-    // Stone brick seam line on left cliff
-    ctx.beginPath();
-    ctx.moveTo(x - hw, y + bh * 0.5);
-    ctx.lineTo(x, y + hh + bh * 0.5);
-    ctx.strokeStyle = b.isVolcano ? "rgba(249, 115, 22, 0.45)" : "rgba(25, 16, 8, 0.28)";
-    ctx.stroke();
-
-    // Right cliff face (shaded stone)
-    ctx.beginPath();
-    ctx.moveTo(x + hw, y);
-    ctx.lineTo(x, y + hh);
-    ctx.lineTo(x, y + hh + bh);
-    ctx.lineTo(x + hw, y + bh);
-    ctx.closePath();
-    ctx.fillStyle = isAlt ? b.cliffR1 : b.cliffR2;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(15, 10, 5, 0.6)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Stone brick seam line on right cliff
-    ctx.beginPath();
-    ctx.moveTo(x + hw, y + bh * 0.5);
-    ctx.lineTo(x, y + hh + bh * 0.5);
-    ctx.strokeStyle = b.isVolcano ? "rgba(239, 68, 68, 0.45)" : "rgba(15, 10, 5, 0.3)";
-    ctx.stroke();
-
-    // Top surface diamond with painterly gradient
-    ctx.beginPath();
-    ctx.moveTo(x, y - hh);
-    ctx.lineTo(x + hw, y);
-    ctx.lineTo(x, y + hh);
-    ctx.lineTo(x - hw, y);
-    ctx.closePath();
-    const tGrad = ctx.createLinearGradient(x, y - hh, x, y + hh);
-    tGrad.addColorStop(0, isAlt ? b.tileA : b.tileB);
-    tGrad.addColorStop(1, isAlt ? b.tileA2 : b.tileB2);
-    ctx.fillStyle = tGrad;
-    ctx.fill();
-
-    // Subtle sunlit top-left bevel highlight
-    ctx.beginPath();
-    ctx.moveTo(x - hw + 2, y);
-    ctx.lineTo(x, y - hh + 2);
-    ctx.lineTo(x + hw - 2, y);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Crisp rim
-    ctx.beginPath();
-    ctx.moveTo(x, y - hh);
-    ctx.lineTo(x + hw, y);
-    ctx.lineTo(x, y + hh);
-    ctx.lineTo(x - hw, y);
-    ctx.closePath();
-    ctx.strokeStyle = isHeroHere ? "#fde047" : b.tileRim;
-    ctx.lineWidth = isHeroHere ? 2.8 : 1.3;
-    ctx.stroke();
-
-    // Turf / stone overhang lip
-    ctx.beginPath();
-    ctx.moveTo(x - hw, y);
-    ctx.lineTo(x, y + hh);
-    ctx.lineTo(x + hw, y);
-    ctx.strokeStyle = b.tileLip;
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-
-    // Tiny decorative grass tuft / flower / crystal pebble on corner of some tiles
-    if ((r * 3 + c * 5) % 4 === 0 && !isHeroHere) {
-      ctx.fillStyle = b.isVolcano ? "rgba(251, 146, 60, 0.45)" : b.isNight ? "rgba(165, 243, 252, 0.55)" : "rgba(254, 249, 195, 0.7)";
+      // Subtle checkerboard shade on alternating top diamonds for crisp puzzle readability
+      if (!isAlt) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - hh + 1);
+        ctx.lineTo(x + hw - 1, y);
+        ctx.lineTo(x, y + hh - 1);
+        ctx.lineTo(x - hw + 1, y);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+        ctx.fill();
+      }
+    } else {
+      // Fallback polygon while sprite loads
       ctx.beginPath();
-      ctx.arc(x - hw * 0.45, y - hh * 0.1, 2.2, 0, Math.PI * 2);
+      ctx.moveTo(x, y - hh);
+      ctx.lineTo(x + hw, y);
+      ctx.lineTo(x, y + hh);
+      ctx.lineTo(x - hw, y);
+      ctx.closePath();
+      ctx.fillStyle = isAlt ? b.tileA : b.tileB;
       ctx.fill();
     }
 
-    // Empty burrow hole cue
-    if (grid[r][c].hp === 0 && !isHeroHere) {
+    // Active Hero golden tile rim
+    if (isHeroHere) {
       ctx.beginPath();
-      ctx.ellipse(x, y + 2, hw * 0.34, hh * 0.32, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.3)";
-      ctx.fill();
+      ctx.moveTo(x, y - hh + 2);
+      ctx.lineTo(x + hw - 2, y);
+      ctx.lineTo(x, y + hh - 2);
+      ctx.lineTo(x - hw + 2, y);
+      ctx.closePath();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
     }
 
     // Hover / target preview highlight
@@ -1143,10 +1096,10 @@
       ctx.fillStyle = previewIsSkill
         ? "rgba(239, 68, 68, 0.44)"
         : isFirstDrop
-        ? "rgba(56, 189, 248, 0.45)"
+        ? "rgba(56, 189, 248, 0.42)"
         : willPop
         ? "rgba(254, 240, 138, 0.34)"
-        : "rgba(251, 191, 36, 0.46)";
+        : "rgba(251, 191, 36, 0.44)";
       ctx.fill();
       ctx.strokeStyle = previewIsSkill
         ? "#fca5a5"
@@ -1155,7 +1108,7 @@
         : willPop
         ? "#fef08a"
         : "#fde047";
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
     }
   }
@@ -1367,9 +1320,6 @@
       }
     }
 
-    // 0. Draw rocky tapered underbelly of the floating island
-    drawIslandUnderbelly();
-
     // 1. Draw Isometric Tiles (back-to-front)
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
@@ -1378,7 +1328,7 @@
       }
     }
 
-    // 1b. Draw Bottom-Right Floating Launch Islet (biome-matched!)
+    // 1b. Draw Bottom-Right Floating Launch Islet (hand-painted biome tile block!)
     {
       const b = currentBiome();
       const islet = getStartIsletPos();
@@ -1387,67 +1337,25 @@
       const iy = islet.y + bobY;
       const hw = view.tw * 0.42;
       const hh = view.th * 0.42;
-      const bh = view.blockH * 0.78;
+      const tileImg = images[b.tileKey];
 
-      // Sea shadow under launch islet
+      // Soft shadow beneath floating launch islet
       ctx.beginPath();
-      ctx.ellipse(ix, islet.y + bh + hh * 1.25, hw * 0.9, hh * 0.65, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix, islet.y + view.th * 1.15, hw * 0.95, hh * 0.55, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
       ctx.fill();
 
-      // Tapered rocky bottom tip of launch islet
-      ctx.beginPath();
-      ctx.moveTo(ix - hw, iy + bh);
-      ctx.lineTo(ix, iy + hh + bh);
-      ctx.lineTo(ix + hw, iy + bh);
-      ctx.lineTo(ix, iy + hh + bh + 18);
-      ctx.closePath();
-      ctx.fillStyle = b.underRockDark;
-      ctx.fill();
+      if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+        const dw = view.tw * 0.86;
+        const dh = dw * (tileImg.naturalHeight / tileImg.naturalWidth);
+        ctx.drawImage(tileImg, ix - dw / 2, iy - hh * 1.04, dw, dh);
+      }
 
-      // Left cliff
+      // Subtle glowing launch ring on top of launch islet
       ctx.beginPath();
-      ctx.moveTo(ix - hw, iy);
-      ctx.lineTo(ix, iy + hh);
-      ctx.lineTo(ix, iy + hh + bh);
-      ctx.lineTo(ix - hw, iy + bh);
-      ctx.closePath();
-      ctx.fillStyle = b.cliffL1;
-      ctx.fill();
-      ctx.strokeStyle = "rgba(20,12,6,0.55)";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Right cliff
-      ctx.beginPath();
-      ctx.moveTo(ix + hw, iy);
-      ctx.lineTo(ix, iy + hh);
-      ctx.lineTo(ix, iy + hh + bh);
-      ctx.lineTo(ix + hw, iy + bh);
-      ctx.closePath();
-      ctx.fillStyle = b.cliffR1;
-      ctx.fill();
-      ctx.strokeStyle = "rgba(15,10,5,0.6)";
-      ctx.stroke();
-
-      // Grass/stone top
-      ctx.beginPath();
-      ctx.moveTo(ix, iy - hh);
-      ctx.lineTo(ix + hw, iy);
-      ctx.lineTo(ix, iy + hh);
-      ctx.lineTo(ix - hw, iy);
-      ctx.closePath();
-      ctx.fillStyle = b.tileA;
-      ctx.fill();
-      ctx.strokeStyle = !heroPos ? "#fde047" : b.tileRim;
-      ctx.lineWidth = !heroPos ? 2.4 : 1.4;
-      ctx.stroke();
-
-      // Subtle launch pad ring
-      ctx.beginPath();
-      ctx.ellipse(ix, iy, hw * 0.46, hh * 0.44, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = !heroPos ? "rgba(253, 224, 71, 0.85)" : "rgba(255, 255, 255, 0.22)";
-      ctx.lineWidth = 1.8;
+      ctx.ellipse(ix, iy, hw * 0.48, hh * 0.46, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = !heroPos ? "rgba(253, 224, 71, 0.9)" : "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
 
