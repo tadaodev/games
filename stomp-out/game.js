@@ -229,6 +229,15 @@
     };
   }
 
+  // Bottom-right floating launch islet where the hero waits before Move 1
+  function getStartIsletPos() {
+    const rawX = view.originX + (gridSize * 0.36 + 0.55) * view.tw;
+    const rawY = view.originY + (gridSize - 0.55) * view.th;
+    const x = Math.min(view.w - view.tw * 0.55, rawX);
+    const y = Math.min(view.h - view.blockH - view.th * 0.55, rawY);
+    return { x, y };
+  }
+
   // Exact inverse diamond projection
   function screenToTile(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -537,10 +546,8 @@
     const isFirstDrop = !heroPos;
     const atk = calcJumpAtk(targetR, targetC);
     const endPos = tileCenter(targetR, targetC);
-    // Diagonal off-screen sky-dive from upper-left/right sky!
-    const startPos = isFirstDrop
-      ? { x: endPos.x < view.w / 2 ? -70 : view.w + 70, y: -90 }
-      : tileCenter(heroPos.r, heroPos.c);
+    // Move 1 launches in a huge heroic arc from the bottom-right floating launch islet!
+    const startPos = isFirstDrop ? getStartIsletPos() : tileCenter(heroPos.r, heroPos.c);
 
     moves++;
     gameState = "animating";
@@ -552,10 +559,10 @@
       type: "jump",
       isFirstDrop,
       t: 0,
-      duration: isFirstDrop ? 0.44 : atk >= 2 ? 0.36 : 0.25,
+      duration: isFirstDrop ? 0.48 : atk >= 2 ? 0.36 : 0.25,
       startPos,
       endPos,
-      arcHeight: isFirstDrop ? 90 : atk >= 2 ? view.tw * 1.15 : view.tw * 0.55,
+      arcHeight: isFirstDrop ? Math.max(135, view.tw * 1.55) : atk >= 2 ? view.tw * 1.15 : view.tw * 0.55,
       trailAcc: 0,
       onComplete() {
         heroPos = { r: targetR, c: targetC };
@@ -1141,6 +1148,68 @@
       }
     }
 
+    // 1b. Draw Bottom-Right Floating Launch Islet
+    {
+      const islet = getStartIsletPos();
+      const bobY = Math.sin(time * 2.4) * 3.5;
+      const ix = islet.x;
+      const iy = islet.y + bobY;
+      const hw = view.tw * 0.42;
+      const hh = view.th * 0.42;
+      const bh = view.blockH * 0.78;
+
+      // Sea shadow under launch islet
+      ctx.beginPath();
+      ctx.ellipse(ix, islet.y + bh + hh * 1.15, hw * 0.9, hh * 0.65, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.26)";
+      ctx.fill();
+
+      // Left cliff
+      ctx.beginPath();
+      ctx.moveTo(ix - hw, iy);
+      ctx.lineTo(ix, iy + hh);
+      ctx.lineTo(ix, iy + hh + bh);
+      ctx.lineTo(ix - hw, iy + bh);
+      ctx.closePath();
+      ctx.fillStyle = "#b08955";
+      ctx.fill();
+      ctx.strokeStyle = "#4a3219";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Right cliff
+      ctx.beginPath();
+      ctx.moveTo(ix + hw, iy);
+      ctx.lineTo(ix, iy + hh);
+      ctx.lineTo(ix, iy + hh + bh);
+      ctx.lineTo(ix + hw, iy + bh);
+      ctx.closePath();
+      ctx.fillStyle = "#7d5c33";
+      ctx.fill();
+      ctx.strokeStyle = "#3b2611";
+      ctx.stroke();
+
+      // Grass top
+      ctx.beginPath();
+      ctx.moveTo(ix, iy - hh);
+      ctx.lineTo(ix + hw, iy);
+      ctx.lineTo(ix, iy + hh);
+      ctx.lineTo(ix - hw, iy);
+      ctx.closePath();
+      ctx.fillStyle = "#68c74a";
+      ctx.fill();
+      ctx.strokeStyle = !heroPos ? "#fde047" : "#2f6b21";
+      ctx.lineWidth = !heroPos ? 2.4 : 1.4;
+      ctx.stroke();
+
+      // Subtle launch pad ring
+      ctx.beginPath();
+      ctx.ellipse(ix, iy, hw * 0.46, hh * 0.44, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = !heroPos ? "rgba(253, 224, 71, 0.75)" : "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+
     // Magic Circle (Luna)
     if (magicCircle) {
       const a = magicCircle.life / magicCircle.maxLife;
@@ -1283,19 +1352,34 @@
       }
       drawSpriteCell(heroImg, heroPose, hx, hyBase - heroSize * 0.32 - arc, heroSize);
     } else if (!heroPos && gameState === "playing") {
-      // Off-screen sky-dive ready indicator floating at top edge!
-      const target = hoverTile ? tileCenter(hoverTile.r, hoverTile.c) : { x: view.w / 2, y: view.h * 0.45 };
-      const pulse = 0.8 + Math.sin(time * 6) * 0.2;
-      ctx.save();
-      ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 5]);
+      // Hero waits on the bottom-right floating launch islet!
+      const islet = getStartIsletPos();
+      const bobY = Math.sin(time * 2.4) * 3.5;
+      const ix = islet.x;
+      const iy = islet.y + bobY;
+
+      // Dotted parabolic jump preview arc when hovering a target tile
+      if (hoverTile) {
+        const target = tileCenter(hoverTile.r, hoverTile.c);
+        const midX = (ix + target.x) / 2;
+        const midY = Math.min(iy, target.y) - Math.max(95, view.tw * 1.15);
+        ctx.save();
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ix, iy - heroSize * 0.25);
+        ctx.quadraticCurveTo(midX, midY, target.x, target.y - 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Shadow + Hero standing ready on the launch islet
       ctx.beginPath();
-      ctx.moveTo(target.x, 26);
-      ctx.lineTo(target.x, target.y - 8);
-      ctx.stroke();
-      ctx.restore();
-      drawSpriteCell(heroImg, 1, target.x, 34 + Math.sin(time * 5) * 5, heroSize * 0.65 * pulse);
+      ctx.ellipse(ix, iy + 3, view.tw * 0.22, view.th * 0.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.38)";
+      ctx.fill();
+      drawSpriteCell(heroImg, 0, ix, iy - heroSize * 0.32 - Math.sin(time * 3.8) * 2, heroSize);
     }
 
     // Light Pillars (Sky Beam / Earthquake)

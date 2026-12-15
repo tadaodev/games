@@ -127,7 +127,7 @@
       name: "Royal Guard",
       hint: "Break helmets first or sweep a whole half with Sora!",
       par: 6,
-      maxMoves: 12,
+      maxMoves: 13,
       grid: [
         [0, 2, 0, 2, 0],
         [2, 3, 2, 3, 2],
@@ -141,7 +141,7 @@
       name: "Crossfire",
       hint: "Kage's Dash Slash cuts right through the middle!",
       par: 5,
-      maxMoves: 12,
+      maxMoves: 14,
       grid: [
         [0, 2, 0, 2, 0],
         [2, 3, 2, 3, 2],
@@ -155,7 +155,7 @@
       name: "Slime Castle",
       hint: "Final Stage! Master Sky-Dive, Distance ATK & Skills!",
       par: 6,
-      maxMoves: 13,
+      maxMoves: 15,
       grid: [
         [0, 2, 0, 2, 0],
         [2, 3, 2, 3, 2],
