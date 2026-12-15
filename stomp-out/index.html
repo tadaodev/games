@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stomp Out! — tocoon</title>
+  <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <button id="btn-stages" class="icon-btn" title="Stages" aria-label="Stages">🗺️</button>
+        <div class="stage-info">
+          <div id="stage-label" class="stage-title">STAGE 1</div>
+          <div id="stage-sub" class="stage-sub">Sky Dive!</div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="stat-pill">
+          <span class="stat-label">MOVES</span>
+          <span id="moves-val" class="stat-val">0 / 5</span>
+        </div>
+        <div class="stat-pill par-pill">
+          <span class="stat-label">★3 PAR</span>
+          <span id="par-val" class="stat-val">1</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-undo" class="icon-btn" title="Undo" aria-label="Undo">↩️</button>
+        <button id="btn-reset" class="icon-btn" title="Restart" aria-label="Restart">🔄</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <!-- Status / Hint Banner -->
+    <div id="status-bar" class="status-bar">
+      <span id="status-badge" class="badge sky">SKY DIVE BONUS: 2 DMG · NO POP-UP</span>
+      <span id="status-hint" class="hint-text">Tap any tile to dive in!</span>
+    </div>
+
+    <!-- Main Canvas Board -->
+    <main class="board-wrap">
+      <canvas id="game-canvas" width="520" height="520"></canvas>
+
+      <!-- Sora Half-Board Choice Overlay -->
+      <div id="half-picker" class="half-picker hidden">
+        <div class="half-picker-card">
+          <div class="half-picker-title">✨ SKY BEAM (2 DMG)</div>
+          <p class="half-picker-desc">Choose which half to blast (No Pop-up):</p>
+          <div class="half-picker-btns">
+            <button id="btn-half-top" class="btn-primary half-btn">⬆ TOP HALF</button>
+            <button id="btn-half-bottom" class="btn-primary half-btn">⬇ BOTTOM HALF</button>
+          </div>
+          <button id="btn-half-cancel" class="btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Result Overlay (Victory / Defeat) -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="modal-card">
+          <div id="result-stars" class="result-stars">★★★</div>
+          <h2 id="result-title">STAGE CLEAR!</h2>
+          <p id="result-desc">Cleared in 1 move!</p>
+          <div class="modal-actions">
+            <button id="btn-retry-modal" class="btn-secondary">🔄 Retry</button>
+            <button id="btn-next-modal" class="btn-primary">Next Stage ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Select Overlay -->
+      <div id="stage-overlay" class="overlay hidden">
+        <div class="modal-card stage-modal">
+          <div class="modal-head">
+            <h2>Select Stage</h2>
+            <button id="btn-close-stages" class="icon-btn small">✕</button>
+          </div>
+          <div id="stage-grid" class="stage-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar: 5 Heroes + Skill Button -->
+    <footer class="bottom-bar">
+      <div class="hero-strip" id="hero-strip"></div>
+      <div class="skill-panel">
+        <button id="btn-skill" class="skill-btn">
+          <span id="skill-icon" class="skill-icon">⚔️</span>
+          <span class="skill-text">
+            <strong id="skill-name">Spin Slash</strong>
+            <small id="skill-desc">+4 tiles · 3 DMG · No Pop-up</small>
+          </span>
+          <span id="skill-uses" class="skill-uses">x2</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./ytgame-wrapper.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./stages.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
