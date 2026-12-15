@@ -51,7 +51,7 @@
       </div>
     </section>
 
-    <!-- Top Tactical RPG HUD -->
+    <!-- Top Tactical RPG HUD (Clean Mobile-Safe Controls) -->
     <header class="rpg-hud">
       <div class="hud-left">
         <button id="btn-hero-menu" class="rpg-icon-btn" title="Change Hero" aria-label="Change Hero">
@@ -70,21 +70,6 @@
         <div class="stage-crest">
           <div id="stage-label" class="stage-title">STAGE 1</div>
           <div id="stage-sub" class="stage-sub">Sky Dive!</div>
-        </div>
-      </div>
-
-      <div class="hud-center">
-        <div class="rpg-stat">
-          <span class="stat-label">MOVES</span>
-          <span id="moves-val" class="stat-val">0 / 5</span>
-        </div>
-        <div class="rpg-stat par-stat">
-          <span class="stat-label">★3 PAR</span>
-          <span id="par-val" class="stat-val">1</span>
-        </div>
-        <div class="rpg-stat score-stat">
-          <span class="stat-label">SCORE</span>
-          <span id="total-score-val" class="stat-val">0</span>
         </div>
       </div>
 
@@ -122,8 +107,22 @@
       <span id="status-hint" class="ribbon-hint">Tap any tile to dive in!</span>
     </div>
 
-    <!-- Isometric Floating Island Canvas -->
+    <!-- Isometric Floating Island Canvas + Floating In-Window Stats -->
     <main class="board-wrap">
+      <div class="board-stats-overlay">
+        <div class="rpg-stat">
+          <span class="stat-label">MOVES</span>
+          <span id="moves-val" class="stat-val">0 / 5</span>
+        </div>
+        <div class="rpg-stat par-stat">
+          <span class="stat-label">★3 PAR</span>
+          <span id="par-val" class="stat-val">1</span>
+        </div>
+        <div class="rpg-stat score-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="total-score-val" class="stat-val">0</span>
+        </div>
+      </div>
       <canvas id="game-canvas" width="600" height="520"></canvas>
 
       <!-- Sora Half-Board Choice Modal -->
