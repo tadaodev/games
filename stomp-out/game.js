@@ -159,12 +159,121 @@
   // Isometric layout metrics (CSS pixels)
   let view = { w: 600, h: 520, tw: 96, th: 52, blockH: 30, originX: 300, originY: 160 };
 
-  // Drifting clouds
-  const clouds = [
-    { x: 0.12, y: 0.12, s: 1.0, spd: 0.008 },
-    { x: 0.58, y: 0.08, s: 0.78, spd: 0.006 },
-    { x: 0.85, y: 0.19, s: 1.15, spd: 0.01 }
+  // 4 Rich RPG World Biomes (3 stages each)
+  const BIOMES = [
+    {
+      name: "Emerald Sky",
+      sky: ["#0284c7", "#38bdf8", "#7dd3fc", "#1d4ed8", "#1e3a8a"],
+      sun: { x: 0.82, y: 0.16, r: 34, color: "#fef08a", glow: "rgba(254, 240, 138, 0.32)" },
+      cloudColor: "rgba(255, 255, 255, 0.78)",
+      farIslandColor: "#3b82f6",
+      farIslandTop: "#4ade80",
+      tileA: "#68c74a",
+      tileB: "#55b33d",
+      tileRim: "#2f6b21",
+      tileLip: "#3f8d2b",
+      cliffL1: "#b88f58",
+      cliffL2: "#a27b47",
+      cliffR1: "#7f5d32",
+      cliffR2: "#6b4d27",
+      underRock: "#543b1f",
+      underRockDark: "#3a2713",
+      vineColor: "#22c55e",
+      moteColor: "rgba(255, 255, 220, 0.75)",
+      isNight: false,
+      isVolcano: false
+    },
+    {
+      name: "Sunset Ruins",
+      sky: ["#7c2d12", "#ea580c", "#fb923c", "#f59e0b", "#451a03"],
+      sun: { x: 0.22, y: 0.24, r: 44, color: "#fde047", glow: "rgba(251, 146, 60, 0.38)" },
+      cloudColor: "rgba(254, 215, 170, 0.65)",
+      farIslandColor: "#9a3412",
+      farIslandTop: "#d97706",
+      tileA: "#84a942",
+      tileB: "#719436",
+      tileRim: "#465e1f",
+      tileLip: "#587528",
+      cliffL1: "#d69e66",
+      cliffL2: "#c28a52",
+      cliffR1: "#966336",
+      cliffR2: "#805129",
+      underRock: "#663f1e",
+      underRockDark: "#452912",
+      vineColor: "#65a30d",
+      moteColor: "rgba(254, 215, 170, 0.8)",
+      isNight: false,
+      isVolcano: false
+    },
+    {
+      name: "Crystal Twilight",
+      sky: ["#0f172a", "#312e81", "#4c1d95", "#1e1b4b", "#090d1f"],
+      sun: { x: 0.78, y: 0.17, r: 28, color: "#fef9c3", glow: "rgba(196, 181, 253, 0.28)" },
+      cloudColor: "rgba(167, 139, 250, 0.28)",
+      farIslandColor: "#312e81",
+      farIslandTop: "#2dd4bf",
+      tileA: "#2dd4bf",
+      tileB: "#14b8a6",
+      tileRim: "#115e59",
+      tileLip: "#0f766e",
+      cliffL1: "#64748b",
+      cliffL2: "#475569",
+      cliffR1: "#334155",
+      cliffR2: "#1e293b",
+      underRock: "#1e293b",
+      underRockDark: "#0f172a",
+      vineColor: "#38bdf8",
+      moteColor: "rgba(165, 243, 252, 0.85)",
+      isNight: true,
+      isVolcano: false
+    },
+    {
+      name: "Slime Castle",
+      sky: ["#1c0a0a", "#7f1d1d", "#991b1b", "#450a0a", "#140707"],
+      sun: { x: 0.5, y: 0.18, r: 42, color: "#fca5a5", glow: "rgba(239, 68, 68, 0.34)" },
+      cloudColor: "rgba(248, 113, 113, 0.22)",
+      farIslandColor: "#291515",
+      farIslandTop: "#7f1d1d",
+      tileA: "#6b7280",
+      tileB: "#575e6b",
+      tileRim: "#1f2937",
+      tileLip: "#374151",
+      cliffL1: "#44403c",
+      cliffL2: "#363330",
+      cliffR1: "#292524",
+      cliffR2: "#1c1917",
+      underRock: "#1c1917",
+      underRockDark: "#0c0a09",
+      vineColor: "#f97316",
+      moteColor: "rgba(251, 146, 60, 0.9)",
+      isNight: true,
+      isVolcano: true
+    }
   ];
+
+  function currentBiome() {
+    return BIOMES[Math.min(BIOMES.length - 1, Math.floor(stageIdx / 3))];
+  }
+
+  // Drifting clouds & ambient motes & stars
+  const clouds = [
+    { x: 0.12, y: 0.12, s: 1.0, spd: 0.007 },
+    { x: 0.54, y: 0.08, s: 0.8, spd: 0.005 },
+    { x: 0.86, y: 0.18, s: 1.15, spd: 0.009 }
+  ];
+  const ambientMotes = Array.from({ length: 18 }, (_, i) => ({
+    x: (i * 0.173) % 1,
+    y: (i * 0.291) % 1,
+    r: 1.5 + (i % 3) * 1.1,
+    spdY: 0.015 + (i % 4) * 0.008,
+    phase: i * 1.3
+  }));
+  const starsBg = Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 0.271) + 0.07) % 1,
+    y: ((i * 0.193) + 0.03) % 0.58,
+    r: 1 + (i % 3) * 0.65,
+    phase: i * 0.9
+  }));
 
   function loadImages() {
     const entries = [
@@ -915,22 +1024,23 @@
   }
 
   function drawIsoTile(r, c, isHeroHere, isPreview, previewIsSkill) {
+    const b = currentBiome();
     const { x, y } = tileCenter(r, c);
     const hw = view.tw / 2;
     const hh = view.th / 2;
     const bh = view.blockH;
     const isAlt = (r + c) % 2 === 0;
 
-    // Left cliff face (warm sunlit stone/earth)
+    // Left cliff face (layered stone/earth)
     ctx.beginPath();
     ctx.moveTo(x - hw, y);
     ctx.lineTo(x, y + hh);
     ctx.lineTo(x, y + hh + bh);
     ctx.lineTo(x - hw, y + bh);
     ctx.closePath();
-    ctx.fillStyle = isAlt ? "#b08955" : "#9c7645";
+    ctx.fillStyle = isAlt ? b.cliffL1 : b.cliffL2;
     ctx.fill();
-    ctx.strokeStyle = "#4a3219";
+    ctx.strokeStyle = "rgba(20, 12, 6, 0.55)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
@@ -938,7 +1048,7 @@
     ctx.beginPath();
     ctx.moveTo(x - hw, y + bh * 0.5);
     ctx.lineTo(x, y + hh + bh * 0.5);
-    ctx.strokeStyle = "rgba(74, 50, 25, 0.35)";
+    ctx.strokeStyle = b.isVolcano ? "rgba(249, 115, 22, 0.45)" : "rgba(25, 16, 8, 0.28)";
     ctx.stroke();
 
     // Right cliff face (shaded stone)
@@ -948,9 +1058,9 @@
     ctx.lineTo(x, y + hh + bh);
     ctx.lineTo(x + hw, y + bh);
     ctx.closePath();
-    ctx.fillStyle = isAlt ? "#7d5c33" : "#6c4e29";
+    ctx.fillStyle = isAlt ? b.cliffR1 : b.cliffR2;
     ctx.fill();
-    ctx.strokeStyle = "#3b2611";
+    ctx.strokeStyle = "rgba(15, 10, 5, 0.6)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
@@ -958,38 +1068,61 @@
     ctx.beginPath();
     ctx.moveTo(x + hw, y + bh * 0.5);
     ctx.lineTo(x, y + hh + bh * 0.5);
-    ctx.strokeStyle = "rgba(40, 24, 10, 0.35)";
+    ctx.strokeStyle = b.isVolcano ? "rgba(239, 68, 68, 0.45)" : "rgba(15, 10, 5, 0.3)";
     ctx.stroke();
 
-    // Top grass diamond
+    // Top surface diamond
     ctx.beginPath();
     ctx.moveTo(x, y - hh);
     ctx.lineTo(x + hw, y);
     ctx.lineTo(x, y + hh);
     ctx.lineTo(x - hw, y);
     ctx.closePath();
-    ctx.fillStyle = isAlt ? "#68c74a" : "#55b33d";
+    ctx.fillStyle = isAlt ? b.tileA : b.tileB;
     ctx.fill();
 
-    // Crisp grass rim & highlight
-    ctx.strokeStyle = isHeroHere ? "#fde047" : "#2f6b21";
-    ctx.lineWidth = isHeroHere ? 2.8 : 1.4;
+    // Subtle sunlit top-left bevel highlight
+    ctx.beginPath();
+    ctx.moveTo(x - hw + 2, y);
+    ctx.lineTo(x, y - hh + 2);
+    ctx.lineTo(x + hw - 2, y);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Grass turf edge lip overhang
+    // Crisp rim
+    ctx.beginPath();
+    ctx.moveTo(x, y - hh);
+    ctx.lineTo(x + hw, y);
+    ctx.lineTo(x, y + hh);
+    ctx.lineTo(x - hw, y);
+    ctx.closePath();
+    ctx.strokeStyle = isHeroHere ? "#fde047" : b.tileRim;
+    ctx.lineWidth = isHeroHere ? 2.8 : 1.3;
+    ctx.stroke();
+
+    // Turf / stone overhang lip
     ctx.beginPath();
     ctx.moveTo(x - hw, y);
     ctx.lineTo(x, y + hh);
     ctx.lineTo(x + hw, y);
-    ctx.strokeStyle = "#3f8d2b";
+    ctx.strokeStyle = b.tileLip;
     ctx.lineWidth = 2.6;
     ctx.stroke();
+
+    // Tiny decorative grass tuft / flower / crystal pebble on corner of some tiles
+    if ((r * 3 + c * 5) % 4 === 0 && !isHeroHere) {
+      ctx.fillStyle = b.isVolcano ? "rgba(251, 146, 60, 0.45)" : b.isNight ? "rgba(165, 243, 252, 0.55)" : "rgba(254, 249, 195, 0.7)";
+      ctx.beginPath();
+      ctx.arc(x - hw * 0.45, y - hh * 0.1, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Empty burrow hole cue
     if (grid[r][c].hp === 0 && !isHeroHere) {
       ctx.beginPath();
       ctx.ellipse(x, y + 2, hw * 0.34, hh * 0.32, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(35, 62, 24, 0.38)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.3)";
       ctx.fill();
     }
 
@@ -1023,29 +1156,172 @@
     }
   }
 
+  function drawIslandUnderbelly() {
+    const b = currentBiome();
+    const leftPt = tileCenter(gridSize - 1, 0);
+    const rightPt = tileCenter(0, gridSize - 1);
+    const botPt = tileCenter(gridSize - 1, gridSize - 1);
+    const hw = view.tw / 2;
+    const hh = view.th / 2;
+    const bh = view.blockH;
+    const tipY = botPt.y + hh + bh + Math.max(28, view.th * 0.95);
+
+    // Tapered floating rocky island spire underneath the grid!
+    ctx.save();
+    // Left shaded rock facet
+    ctx.beginPath();
+    ctx.moveTo(leftPt.x - hw, leftPt.y + bh);
+    ctx.lineTo(botPt.x, botPt.y + hh + bh);
+    ctx.lineTo(botPt.x - hw * 0.25, tipY);
+    ctx.lineTo(leftPt.x - hw * 0.4, leftPt.y + bh + view.th * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = b.underRock;
+    ctx.fill();
+
+    // Right deeper shaded rock facet
+    ctx.beginPath();
+    ctx.moveTo(rightPt.x + hw, rightPt.y + bh);
+    ctx.lineTo(botPt.x, botPt.y + hh + bh);
+    ctx.lineTo(botPt.x - hw * 0.25, tipY);
+    ctx.lineTo(rightPt.x + hw * 0.35, rightPt.y + bh + view.th * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = b.underRockDark;
+    ctx.fill();
+
+    // Hanging glowing vines / lava veins along the front cliff edge
+    ctx.strokeStyle = b.vineColor;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    for (let i = 0; i < gridSize; i++) {
+      const pL = tileCenter(gridSize - 1, i);
+      const sway = Math.sin(time * 2.2 + i) * 3;
+      ctx.beginPath();
+      ctx.moveTo(pL.x - hw * 0.3, pL.y + hh * 0.65);
+      ctx.quadraticCurveTo(pL.x - hw * 0.3 + sway, pL.y + hh + bh * 0.9, pL.x - hw * 0.25 + sway * 1.4, pL.y + hh + bh * 1.45);
+      ctx.stroke();
+    }
+
+    // Small floating pebbles orbiting gently near the bottom spire
+    for (let i = 0; i < 4; i++) {
+      const px = botPt.x + (i - 1.5) * view.tw * 0.55;
+      const py = tipY - 8 + Math.sin(time * 2 + i * 1.7) * 5;
+      ctx.fillStyle = i % 2 === 0 ? b.cliffL2 : b.underRock;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 5);
+      ctx.lineTo(px + 7, py);
+      ctx.lineTo(px, py + 6);
+      ctx.lineTo(px - 6, py);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawBackdrop() {
-    // Bright FFTA-style sky & sea gradient
+    const b = currentBiome();
+    // Rich multi-stop biome sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, view.h);
-    sky.addColorStop(0, "#38bdf8");
-    sky.addColorStop(0.55, "#60a5fa");
-    sky.addColorStop(0.68, "#2563eb");
-    sky.addColorStop(1, "#1e3a8a");
+    sky.addColorStop(0, b.sky[0]);
+    sky.addColorStop(0.32, b.sky[1]);
+    sky.addColorStop(0.58, b.sky[2]);
+    sky.addColorStop(0.74, b.sky[3]);
+    sky.addColorStop(1, b.sky[4]);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, view.w, view.h);
 
-    // Subtle shimmering sea bands in lower third
+    // Twinkling stars for Twilight & Volcano biomes
+    if (b.isNight) {
+      ctx.save();
+      for (const st of starsBg) {
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * 2.2 + st.phase));
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = b.isVolcano ? "#fecaca" : "#fef9c3";
+        ctx.beginPath();
+        ctx.arc(st.x * view.w, st.y * view.h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Aurora ribbon for Crystal Twilight
+    if (b.isNight && !b.isVolcano) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      const aur = ctx.createLinearGradient(0, view.h * 0.08, view.w, view.h * 0.28);
+      aur.addColorStop(0, "#2dd4bf");
+      aur.addColorStop(0.5, "#a855f7");
+      aur.addColorStop(1, "#38bdf8");
+      ctx.strokeStyle = aur;
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      for (let x = 0; x <= view.w; x += 24) {
+        const y = view.h * 0.16 + Math.sin(x * 0.014 + time * 0.9) * 16;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sun or Moon with atmospheric halo
+    const sx = b.sun.x * view.w;
+    const sy = b.sun.y * view.h;
+    const glow = ctx.createRadialGradient(sx, sy, b.sun.r * 0.2, sx, sy, b.sun.r * 3.4);
+    glow.addColorStop(0, b.sun.glow);
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, b.sun.r * 3.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = b.sun.color;
+    ctx.beginPath();
+    ctx.arc(sx, sy, b.sun.r, 0, Math.PI * 2);
+    ctx.fill();
+    if (b.isNight && !b.isVolcano) {
+      // Crescent moon cutout
+      ctx.fillStyle = b.sky[1];
+      ctx.beginPath();
+      ctx.arc(sx - b.sun.r * 0.35, sy - b.sun.r * 0.15, b.sun.r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Distant floating background islands (parallax depth!)
     ctx.save();
-    ctx.fillStyle = "rgba(186, 230, 253, 0.14)";
+    ctx.globalAlpha = 0.45;
+    const farIslands = [
+      { x: view.w * 0.14, y: view.h * 0.44 + Math.sin(time * 0.9) * 4, w: 68, h: 24 },
+      { x: view.w * 0.86, y: view.h * 0.36 + Math.sin(time * 0.8 + 2) * 5, w: 54, h: 20 }
+    ];
+    for (const fi of farIslands) {
+      ctx.fillStyle = b.farIslandColor;
+      ctx.beginPath();
+      ctx.moveTo(fi.x - fi.w / 2, fi.y);
+      ctx.lineTo(fi.x + fi.w / 2, fi.y);
+      ctx.lineTo(fi.x, fi.y + fi.h * 1.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = b.farIslandTop;
+      ctx.beginPath();
+      ctx.ellipse(fi.x, fi.y, fi.w / 2, fi.h * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Shimmering horizon / sea bands
+    ctx.save();
+    ctx.fillStyle = b.isVolcano ? "rgba(251, 146, 60, 0.16)" : "rgba(255, 255, 255, 0.14)";
     for (let i = 0; i < 6; i++) {
-      const wy = view.h * (0.7 + i * 0.055);
-      const wx = ((time * 18 * (i % 2 ? 1 : -1) + i * 110) % (view.w + 160)) - 80;
+      const wy = view.h * (0.72 + i * 0.048);
+      const wx = ((time * 16 * (i % 2 ? 1 : -1) + i * 110) % (view.w + 160)) - 80;
       ctx.fillRect(wx, wy, 90 + i * 14, 3);
     }
     ctx.restore();
 
     // Fluffy drifting clouds
     ctx.save();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.fillStyle = b.cloudColor;
     for (const cl of clouds) {
       const cx = ((cl.x + time * cl.spd) % 1.25 - 0.12) * view.w;
       const cy = cl.y * view.h;
@@ -1058,11 +1334,23 @@
     }
     ctx.restore();
 
+    // Ambient floating motes (petals / fireflies / embers)
+    ctx.save();
+    ctx.fillStyle = b.moteColor;
+    for (const m of ambientMotes) {
+      const my = ((m.y - time * m.spdY) % 1 + 1) % 1;
+      const mx = m.x + Math.sin(time * 1.6 + m.phase) * 0.025;
+      ctx.beginPath();
+      ctx.arc(mx * view.w, my * view.h, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     // Soft floating-island shadow on the sea below
     const mid = tileCenter((gridSize - 1) / 2, (gridSize - 1) / 2);
     ctx.beginPath();
-    ctx.ellipse(mid.x, mid.y + view.blockH + view.th * (gridSize * 0.45), view.tw * gridSize * 0.44, view.th * gridSize * 0.28, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+    ctx.ellipse(mid.x, mid.y + view.blockH + view.th * (gridSize * 0.56), view.tw * gridSize * 0.42, view.th * gridSize * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(10, 15, 30, 0.3)";
     ctx.fill();
   }
 
@@ -1161,6 +1449,9 @@
       }
     }
 
+    // 0. Draw rocky tapered underbelly of the floating island
+    drawIslandUnderbelly();
+
     // 1. Draw Isometric Tiles (back-to-front)
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
@@ -1169,8 +1460,9 @@
       }
     }
 
-    // 1b. Draw Bottom-Right Floating Launch Islet
+    // 1b. Draw Bottom-Right Floating Launch Islet (biome-matched!)
     {
+      const b = currentBiome();
       const islet = getStartIsletPos();
       const bobY = Math.sin(time * 2.4) * 3.5;
       const ix = islet.x;
@@ -1181,8 +1473,18 @@
 
       // Sea shadow under launch islet
       ctx.beginPath();
-      ctx.ellipse(ix, islet.y + bh + hh * 1.15, hw * 0.9, hh * 0.65, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.26)";
+      ctx.ellipse(ix, islet.y + bh + hh * 1.25, hw * 0.9, hh * 0.65, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+      ctx.fill();
+
+      // Tapered rocky bottom tip of launch islet
+      ctx.beginPath();
+      ctx.moveTo(ix - hw, iy + bh);
+      ctx.lineTo(ix, iy + hh + bh);
+      ctx.lineTo(ix + hw, iy + bh);
+      ctx.lineTo(ix, iy + hh + bh + 18);
+      ctx.closePath();
+      ctx.fillStyle = b.underRockDark;
       ctx.fill();
 
       // Left cliff
@@ -1192,9 +1494,9 @@
       ctx.lineTo(ix, iy + hh + bh);
       ctx.lineTo(ix - hw, iy + bh);
       ctx.closePath();
-      ctx.fillStyle = "#b08955";
+      ctx.fillStyle = b.cliffL1;
       ctx.fill();
-      ctx.strokeStyle = "#4a3219";
+      ctx.strokeStyle = "rgba(20,12,6,0.55)";
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -1205,28 +1507,28 @@
       ctx.lineTo(ix, iy + hh + bh);
       ctx.lineTo(ix + hw, iy + bh);
       ctx.closePath();
-      ctx.fillStyle = "#7d5c33";
+      ctx.fillStyle = b.cliffR1;
       ctx.fill();
-      ctx.strokeStyle = "#3b2611";
+      ctx.strokeStyle = "rgba(15,10,5,0.6)";
       ctx.stroke();
 
-      // Grass top
+      // Grass/stone top
       ctx.beginPath();
       ctx.moveTo(ix, iy - hh);
       ctx.lineTo(ix + hw, iy);
       ctx.lineTo(ix, iy + hh);
       ctx.lineTo(ix - hw, iy);
       ctx.closePath();
-      ctx.fillStyle = "#68c74a";
+      ctx.fillStyle = b.tileA;
       ctx.fill();
-      ctx.strokeStyle = !heroPos ? "#fde047" : "#2f6b21";
+      ctx.strokeStyle = !heroPos ? "#fde047" : b.tileRim;
       ctx.lineWidth = !heroPos ? 2.4 : 1.4;
       ctx.stroke();
 
       // Subtle launch pad ring
       ctx.beginPath();
       ctx.ellipse(ix, iy, hw * 0.46, hh * 0.44, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = !heroPos ? "rgba(253, 224, 71, 0.75)" : "rgba(255, 255, 255, 0.22)";
+      ctx.strokeStyle = !heroPos ? "rgba(253, 224, 71, 0.85)" : "rgba(255, 255, 255, 0.22)";
       ctx.lineWidth = 1.8;
       ctx.stroke();
     }
@@ -1284,13 +1586,24 @@
         const pos = tileCenter(r, c);
 
         if (cell.hp > 0) {
-          const bob = Math.sin(time * 4.4 + r * 1.1 + c * 0.8) * 2.5;
+          // Lively rhythmic pyon-pyon mini-hop with squash & stretch!
+          const hopCycle = (time * 2.1 + r * 0.67 + c * 1.13) % 1.4;
+          const hopPhase = hopCycle < 0.55 ? hopCycle / 0.55 : 0; // active hop 40% of cycle, rest 60%
+          const hopH = hopPhase > 0 ? Math.sin(hopPhase * Math.PI) * (view.tw * 0.14) : 0;
+          const squashX = hopPhase > 0
+            ? 1 - Math.sin(hopPhase * Math.PI) * 0.1
+            : 1 + Math.sin(time * 5 + r + c) * 0.05;
+          const squashY = hopPhase > 0
+            ? 1 + Math.sin(hopPhase * Math.PI) * 0.13
+            : 1 - Math.sin(time * 5 + r + c) * 0.05;
+
           const popScale = cell.popAnim > 0 ? 1 + Math.sin(cell.popAnim * Math.PI) * 0.35 : 1;
           const hitSquash = cell.hitAnim > 0 ? 1 - Math.sin(cell.hitAnim * Math.PI) * 0.28 : 1;
+          const shadowScale = Math.max(0.62, 1 - hopH / (view.tw * 0.45));
 
-          // Isometric shadow
+          // Dynamic isometric shadow (shrinks as slime hops!)
           ctx.beginPath();
-          ctx.ellipse(pos.x, pos.y + 3, view.tw * 0.24, view.th * 0.22, 0, 0, Math.PI * 2);
+          ctx.ellipse(pos.x, pos.y + 3, view.tw * 0.24 * shadowScale, view.th * 0.22 * shadowScale, 0, 0, Math.PI * 2);
           ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
           ctx.fill();
 
@@ -1303,17 +1616,17 @@
             slimeImg,
             frame,
             pos.x,
-            pos.y - slimeSize * 0.26 + bob,
+            pos.y - slimeSize * 0.26 - hopH,
             slimeSize,
-            popScale / hitSquash,
-            popScale * hitSquash
+            (popScale / hitSquash) * squashX,
+            (popScale * hitSquash) * squashY
           );
 
           // Crisp HP pips above slime
           const pipR = Math.max(4, view.tw * 0.055);
           const spacing = pipR * 2.4;
           const startX = pos.x - ((cell.hp - 1) * spacing) / 2;
-          const pipY = pos.y - slimeSize * 0.68;
+          const pipY = pos.y - slimeSize * 0.68 - hopH;
           for (let i = 0; i < cell.hp; i++) {
             ctx.beginPath();
             ctx.arc(startX + i * spacing, pipY, pipR, 0, Math.PI * 2);
@@ -1325,14 +1638,20 @@
           }
         }
 
-        // Draw standing Hero at (r, c)
+        // Draw standing Hero at (r, c) with lively RPG idle hop!
         if (heroPos && heroPos.r === r && heroPos.c === c && !(activeAnim && (activeAnim.type === "jump" || activeAnim.type === "dash"))) {
-          const bounce = heroPose === 4 ? Math.abs(Math.sin(time * 8.5)) * 14 : Math.sin(time * 3.8) * 2.5;
+          const isIdle = heroPose === 0;
+          const idleHop = isIdle ? Math.abs(Math.sin(time * 5.2)) * 8 : 0;
+          const bounce = heroPose === 4 ? Math.abs(Math.sin(time * 8.5)) * 16 : idleHop;
+          const hScaleX = isIdle ? 1 - (idleHop / 8) * 0.06 + 0.03 : 1;
+          const hScaleY = isIdle ? 1 + (idleHop / 8) * 0.07 - 0.03 : 1;
+          const hShadow = Math.max(0.7, 1 - bounce / 36);
+
           ctx.beginPath();
-          ctx.ellipse(pos.x, pos.y + 4, view.tw * 0.24, view.th * 0.22, 0, 0, Math.PI * 2);
+          ctx.ellipse(pos.x, pos.y + 4, view.tw * 0.24 * hShadow, view.th * 0.22 * hShadow, 0, 0, Math.PI * 2);
           ctx.fillStyle = "rgba(15, 23, 42, 0.4)";
           ctx.fill();
-          drawSpriteCell(heroImg, heroPose, pos.x, pos.y - heroSize * 0.32 - bounce, heroSize);
+          drawSpriteCell(heroImg, heroPose, pos.x, pos.y - heroSize * 0.32 - bounce, heroSize, hScaleX, hScaleY);
         }
       }
     }
@@ -1395,12 +1714,22 @@
         ctx.restore();
       }
 
-      // Shadow + Hero standing ready on the launch islet
+      // Shadow + Hero hopping eagerly on the launch islet!
+      const eagerHop = Math.abs(Math.sin(time * 5.4)) * 9;
+      const eShadow = Math.max(0.7, 1 - eagerHop / 32);
       ctx.beginPath();
-      ctx.ellipse(ix, iy + 3, view.tw * 0.22, view.th * 0.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix, iy + 3, view.tw * 0.22 * eShadow, view.th * 0.2 * eShadow, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(15, 23, 42, 0.38)";
       ctx.fill();
-      drawSpriteCell(heroImg, 0, ix, iy - heroSize * 0.32 - Math.sin(time * 3.8) * 2, heroSize);
+      drawSpriteCell(
+        heroImg,
+        0,
+        ix,
+        iy - heroSize * 0.32 - eagerHop,
+        heroSize,
+        1 - (eagerHop / 9) * 0.06 + 0.03,
+        1 + (eagerHop / 9) * 0.07 - 0.03
+      );
     }
 
     // Light Pillars (Sky Beam / Earthquake)
