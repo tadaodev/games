@@ -115,6 +115,10 @@ html, body {
   color: #b45309;
 }
 
+.score-stat .stat-val {
+  color: #15803d;
+}
+
 .rpg-icon-btn {
   width: 36px;
   height: 36px;
@@ -462,6 +466,63 @@ html, body {
 .modal-actions {
   display: flex;
   gap: 10px;
+}
+
+.score-box {
+  background: rgba(146, 64, 14, 0.1);
+  border: 1.5px solid #d97706;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.score-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px dashed rgba(146, 64, 14, 0.35);
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+}
+
+.score-total-row span {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #78350f;
+  letter-spacing: 0.04em;
+}
+
+.score-total-row strong {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #15803d;
+}
+
+.score-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #57361d;
+}
+
+.score-line {
+  display: flex;
+  justify-content: space-between;
+}
+
+.new-best-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 900;
+  vertical-align: middle;
 }
 
 .half-picker-btns {

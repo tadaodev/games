@@ -85,6 +85,7 @@
   const elStageSub = document.getElementById("stage-sub");
   const elMovesVal = document.getElementById("moves-val");
   const elParVal = document.getElementById("par-val");
+  const elTotalScoreVal = document.getElementById("total-score-val");
   const elStatusBadge = document.getElementById("status-badge");
   const elStatusHint = document.getElementById("status-hint");
   const elHeroStrip = document.getElementById("hero-strip");
@@ -107,6 +108,9 @@
   const elResultStars = document.getElementById("result-stars");
   const elResultTitle = document.getElementById("result-title");
   const elResultDesc = document.getElementById("result-desc");
+  const elScoreBox = document.getElementById("score-box");
+  const elResultScoreVal = document.getElementById("result-score-val");
+  const elScoreBreakdown = document.getElementById("score-breakdown");
   const btnRetryModal = document.getElementById("btn-retry-modal");
   const btnNextModal = document.getElementById("btn-next-modal");
   const elStageOverlay = document.getElementById("stage-overlay");
@@ -130,6 +134,7 @@
   let paused = false;
   let hoverTile = null;
   let starsMap = {};
+  let scoresMap = {};
 
   // Animation & Rich VFX
   let time = 0;
@@ -399,14 +404,17 @@
     elStageSub.textContent = st.name;
     elMovesVal.textContent = `${moves} / ${st.maxMoves}`;
     elParVal.textContent = String(st.par);
+    const totalScore = Object.values(scoresMap).reduce((a, b) => a + b, 0);
+    elTotalScoreVal.textContent = totalScore.toLocaleString();
 
     btnUndo.disabled = history.length === 0 || gameState === "animating";
 
     elSkillIcon.innerHTML = SKILL_SVGS[h.id] || "";
     elSkillName.textContent = h.skillName;
-    elSkillDesc.textContent = h.skillDesc;
+    elSkillDesc.textContent = !heroPos ? "Land on the island first to unlock!" : h.skillDesc;
     elSkillUses.textContent = `x${skillUses}`;
-    const needsBoardLock = h.requiresOnBoard && !heroPos;
+    // All 5 heroes must land on the board with Move 1 Sky-Dive before using Skills
+    const needsBoardLock = !heroPos;
     btnSkill.disabled = gameState !== "playing" || skillUses <= 0 || needsBoardLock;
     btnSkill.classList.toggle("armed", skillArmed);
 
@@ -502,12 +510,23 @@
       heroPose = 4;
       window.SFX.victory();
       const stars = moves <= st.par ? 3 : moves <= st.par + 2 ? 2 : 1;
+      const basePts = 1000;
+      const remainingMoves = Math.max(0, st.maxMoves - moves);
+      const turnBonus = remainingMoves * 300;
+      const parBonus = moves <= st.par ? 500 : 0;
+      const unusedSkillBonus = skillUses * 400;
+      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus;
+
+      const isNewBest = !scoresMap[st.id] || stageScore > scoresMap[st.id];
       if (!starsMap[st.id] || stars > starsMap[st.id]) {
         starsMap[st.id] = stars;
-        window.YTWrapper.saveProgress(SAVE_KEY, { starsMap });
       }
-      const totalStars = Object.values(starsMap).reduce((a, b) => a + b, 0);
-      window.YTWrapper.sendScore(totalStars * 100);
+      if (isNewBest) {
+        scoresMap[st.id] = stageScore;
+      }
+      window.YTWrapper.saveProgress(SAVE_KEY, { starsMap, scoresMap });
+      const totalScore = Object.values(scoresMap).reduce((a, b) => a + b, 0);
+      window.YTWrapper.sendScore(totalScore);
 
       // Victory confetti
       spawnParticles(view.w * 0.3, view.h * 0.3, "#fde047", 18, 190);
@@ -518,6 +537,14 @@
         elResultStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
         elResultTitle.textContent = stageIdx === window.STOMP_STAGES.length - 1 ? "ALL STAGES CLEAR!" : "STAGE CLEAR!";
         elResultDesc.textContent = `Cleared in ${moves} move${moves === 1 ? "" : "s"} (★3 Par: ${st.par})`;
+        elResultScoreVal.innerHTML = `${stageScore.toLocaleString()}${isNewBest ? '<span class="new-best-tag">NEW BEST</span>' : ""}`;
+        elScoreBreakdown.innerHTML = `
+          <div class="score-line"><span>Stage Clear Base</span><span>+${basePts.toLocaleString()}</span></div>
+          <div class="score-line"><span>Moves Saved (${remainingMoves} left)</span><span>+${turnBonus.toLocaleString()}</span></div>
+          ${parBonus > 0 ? `<div class="score-line"><span>★3 Par Bonus</span><span>+${parBonus.toLocaleString()}</span></div>` : ""}
+          <div class="score-line"><span>Unused Skill Bonus (x${skillUses})</span><span>+${unusedSkillBonus.toLocaleString()}</span></div>
+        `;
+        elScoreBox.classList.remove("hidden");
         btnNextModal.textContent = stageIdx === window.STOMP_STAGES.length - 1 ? "Play Stage 1 ▶" : "Next Stage ▶";
         btnNextModal.classList.remove("hidden");
         elResultOverlay.classList.remove("hidden");
@@ -531,6 +558,7 @@
         elResultStars.textContent = "✕";
         elResultTitle.textContent = "OUT OF MOVES!";
         elResultDesc.textContent = "Try a different Sky-Dive spot or Hero Skill!";
+        elScoreBox.classList.add("hidden");
         btnNextModal.classList.add("hidden");
         elResultOverlay.classList.remove("hidden");
       }, 650);
@@ -795,8 +823,7 @@
 
   btnSkill.addEventListener("click", () => {
     const h = currentHero();
-    if (gameState !== "playing" || skillUses <= 0) return;
-    if (h.requiresOnBoard && !heroPos) return;
+    if (gameState !== "playing" || skillUses <= 0 || !heroPos) return;
     window.SFX.click();
 
     if (h.mode === "target_line2") {
@@ -1528,7 +1555,10 @@
     });
 
     const saved = await window.YTWrapper.loadProgress(SAVE_KEY);
-    if (saved && saved.starsMap) starsMap = saved.starsMap;
+    if (saved) {
+      if (saved.starsMap) starsMap = saved.starsMap;
+      if (saved.scoresMap) scoresMap = saved.scoresMap;
+    }
 
     buildHeroStrip();
     loadStage(0);

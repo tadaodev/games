@@ -35,6 +35,10 @@
           <span class="stat-label">★3 PAR</span>
           <span id="par-val" class="stat-val">1</span>
         </div>
+        <div class="rpg-stat score-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="total-score-val" class="stat-val">0</span>
+        </div>
       </div>
 
       <div class="hud-right">
@@ -94,6 +98,13 @@
           <div id="result-stars" class="result-stars">★★★</div>
           <h2 id="result-title" class="modal-heading">STAGE CLEAR!</h2>
           <p id="result-desc" class="modal-sub">Cleared in 1 move!</p>
+          <div id="score-box" class="score-box hidden">
+            <div class="score-total-row">
+              <span>STAGE SCORE</span>
+              <strong id="result-score-val">0</strong>
+            </div>
+            <div id="score-breakdown" class="score-breakdown"></div>
+          </div>
           <div class="modal-actions">
             <button id="btn-retry-modal" class="rpg-btn wood">Retry</button>
             <button id="btn-next-modal" class="rpg-btn green">Next Stage ▶</button>
