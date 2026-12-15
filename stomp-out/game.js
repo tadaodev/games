@@ -5,7 +5,7 @@
  */
 (function () {
   const CELL_SPRITE = 160;
-  const SAVE_KEY = "tocoon_stomp_out_v1";
+  const SAVE_KEY = "tocoon_stomp_out_v2";
 
   const SKILL_SVGS = {
     knight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`,
@@ -88,7 +88,16 @@
   const elTotalScoreVal = document.getElementById("total-score-val");
   const elStatusBadge = document.getElementById("status-badge");
   const elStatusHint = document.getElementById("status-hint");
-  const elHeroStrip = document.getElementById("hero-strip");
+  const elTitleScreen = document.getElementById("title-screen");
+  const elSelectHeroGrid = document.getElementById("select-hero-grid");
+  const elDetailHeroName = document.getElementById("detail-hero-name");
+  const elDetailHeroScore = document.getElementById("detail-hero-score");
+  const elDetailHeroSkill = document.getElementById("detail-hero-skill");
+  const btnStartGame = document.getElementById("btn-start-game");
+  const btnHeroMenu = document.getElementById("btn-hero-menu");
+  const elActiveHeroChip = document.getElementById("active-hero-chip");
+  const elActiveHeroThumb = document.getElementById("active-hero-thumb");
+  const elActiveHeroName = document.getElementById("active-hero-name");
   const btnSkill = document.getElementById("btn-skill");
   const elSkillIcon = document.getElementById("skill-icon");
   const elSkillName = document.getElementById("skill-name");
@@ -133,8 +142,21 @@
   let gameState = "playing";
   let paused = false;
   let hoverTile = null;
-  let starsMap = {};
-  let scoresMap = {};
+  let progressByHero = {}; // { [heroId]: { starsMap: {}, scoresMap: {} } }
+
+  function getHeroProgress(hId = currentHero().id) {
+    if (!progressByHero[hId]) {
+      progressByHero[hId] = { starsMap: {}, scoresMap: {} };
+    }
+    return progressByHero[hId];
+  }
+
+  function getHeroTotals(hId) {
+    const p = getHeroProgress(hId);
+    const totalScore = Object.values(p.scoresMap).reduce((a, b) => a + b, 0);
+    const totalStars = Object.values(p.starsMap).reduce((a, b) => a + b, 0);
+    return { totalScore, totalStars };
+  }
 
   // Animation & Rich VFX
   let time = 0;
@@ -470,28 +492,43 @@
     updateUI();
   }
 
-  function buildHeroStrip() {
-    elHeroStrip.innerHTML = "";
+  function buildHeroSelectScreen() {
+    elSelectHeroGrid.innerHTML = "";
     HEROES.forEach((h, i) => {
-      const btn = document.createElement("button");
-      btn.className = "hero-btn" + (i === heroIdx ? " active" : "");
-      btn.innerHTML = `
-        <div class="hero-thumb" style="background-image:url('${h.sprite}')"></div>
-        <span class="hero-name">${h.name}</span>
+      const { totalScore } = getHeroTotals(h.id);
+      const card = document.createElement("button");
+      card.className = "select-hero-card" + (i === heroIdx ? " active" : "");
+      card.innerHTML = `
+        <div class="select-hero-thumb" style="background-image:url('${h.sprite}')"></div>
+        <span class="select-hero-name">${h.name}</span>
+        <span class="select-hero-pts">${totalScore > 0 ? totalScore.toLocaleString() : "NEW"}</span>
       `;
-      btn.addEventListener("click", () => {
-        if (gameState === "animating") return;
+      card.addEventListener("click", () => {
         window.SFX.click();
         heroIdx = i;
-        loadStage(stageIdx);
-        buildHeroStrip();
+        buildHeroSelectScreen();
       });
-      elHeroStrip.appendChild(btn);
+      elSelectHeroGrid.appendChild(card);
     });
+
+    const h = currentHero();
+    const { totalScore, totalStars } = getHeroTotals(h.id);
+    const maxStars = window.STOMP_STAGES.length * 3;
+    elDetailHeroName.textContent = `${h.name} · ${h.role}`;
+    elDetailHeroScore.textContent = `BEST: ${totalScore.toLocaleString()} pt · ★${totalStars}/${maxStars}`;
+    elDetailHeroSkill.textContent = `${h.skillName} — ${h.skillDesc} (x${h.maxUses})`;
+  }
+
+  function openHeroSelect() {
+    if (gameState === "animating") return;
+    window.SFX.click();
+    buildHeroSelectScreen();
+    elTitleScreen.classList.remove("hidden");
   }
 
   function buildStageGrid() {
     elStageGrid.innerHTML = "";
+    const { starsMap } = getHeroProgress();
     window.STOMP_STAGES.forEach((st, i) => {
       const btn = document.createElement("button");
       btn.className = "stage-cell-btn" + (i === stageIdx ? " current" : "");
@@ -522,8 +559,11 @@
     elStageSub.textContent = st.name;
     elMovesVal.textContent = `${moves} / ${st.maxMoves}`;
     elParVal.textContent = String(st.par);
-    const totalScore = Object.values(scoresMap).reduce((a, b) => a + b, 0);
+    const { totalScore } = getHeroTotals(h.id);
     elTotalScoreVal.textContent = totalScore.toLocaleString();
+
+    elActiveHeroThumb.style.backgroundImage = `url('${h.sprite}')`;
+    elActiveHeroName.textContent = h.name;
 
     btnUndo.disabled = history.length === 0 || gameState === "animating";
 
@@ -630,16 +670,18 @@
       const unusedSkillBonus = skillUses * 400;
       const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus;
 
-      const isNewBest = !scoresMap[st.id] || stageScore > scoresMap[st.id];
-      if (!starsMap[st.id] || stars > starsMap[st.id]) {
-        starsMap[st.id] = stars;
+      const heroProg = getHeroProgress();
+      const isNewBest = !heroProg.scoresMap[st.id] || stageScore > heroProg.scoresMap[st.id];
+      if (!heroProg.starsMap[st.id] || stars > heroProg.starsMap[st.id]) {
+        heroProg.starsMap[st.id] = stars;
       }
       if (isNewBest) {
-        scoresMap[st.id] = stageScore;
+        heroProg.scoresMap[st.id] = stageScore;
       }
-      window.YTWrapper.saveProgress(SAVE_KEY, { starsMap, scoresMap });
-      const totalScore = Object.values(scoresMap).reduce((a, b) => a + b, 0);
-      window.YTWrapper.sendScore(totalScore);
+      window.YTWrapper.saveProgress(SAVE_KEY, { progressByHero });
+      // Send highest single-hero total score to YouTube Playables global leaderboard
+      const bestHeroTotal = Math.max(...HEROES.map((h) => getHeroTotals(h.id).totalScore));
+      window.YTWrapper.sendScore(bestHeroTotal);
 
       // Victory confetti
       spawnParticles(view.w * 0.3, view.h * 0.3, "#fde047", 18, 190);
@@ -989,6 +1031,15 @@
     syncMuteIcon(next);
     if (next) window.SFX.click();
   });
+
+  btnStartGame.addEventListener("click", () => {
+    window.SFX.click();
+    elTitleScreen.classList.add("hidden");
+    loadStage(stageIdx);
+  });
+
+  btnHeroMenu.addEventListener("click", openHeroSelect);
+  elActiveHeroChip.addEventListener("click", openHeroSelect);
 
   btnStages.addEventListener("click", () => {
     window.SFX.click();
@@ -1705,12 +1756,11 @@
     });
 
     const saved = await window.YTWrapper.loadProgress(SAVE_KEY);
-    if (saved) {
-      if (saved.starsMap) starsMap = saved.starsMap;
-      if (saved.scoresMap) scoresMap = saved.scoresMap;
+    if (saved && saved.progressByHero) {
+      progressByHero = saved.progressByHero;
     }
 
-    buildHeroStrip();
+    buildHeroSelectScreen();
     loadStage(0);
     window.YTWrapper.firstFrameReady();
     requestAnimationFrame(loop);

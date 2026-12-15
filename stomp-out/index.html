@@ -10,9 +10,36 @@
 </head>
 <body>
   <div id="app">
+    <!-- Hero Select / Title Screen -->
+    <section id="title-screen" class="title-screen">
+      <div class="title-card">
+        <div class="title-brand">tocoon PRESENTS</div>
+        <h1 class="game-logo">STOMP OUT!</h1>
+        <p class="title-tagline">Choose your Hero — Scores &amp; Stars are tracked per Hero!</p>
+
+        <div id="select-hero-grid" class="select-hero-grid"></div>
+
+        <div id="selected-hero-detail" class="selected-hero-detail">
+          <div class="detail-head">
+            <strong id="detail-hero-name">Popo · Knight</strong>
+            <span id="detail-hero-score" class="detail-score">BEST: 0 pt · ★0/36</span>
+          </div>
+          <div id="detail-hero-skill" class="detail-skill">⚔️ Spin Slash — +4 adjacent · 3 DMG · No Pop-up (x2)</div>
+        </div>
+
+        <button id="btn-start-game" class="rpg-btn green start-btn">▶ START ADVENTURE</button>
+      </div>
+    </section>
+
     <!-- Top Tactical RPG HUD -->
     <header class="rpg-hud">
       <div class="hud-left">
+        <button id="btn-hero-menu" class="rpg-icon-btn" title="Change Hero" aria-label="Change Hero">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
         <button id="btn-stages" class="rpg-icon-btn" title="Stage Map" aria-label="Stage Map">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/>
@@ -129,10 +156,13 @@
       </div>
     </main>
 
-    <!-- Bottom Command Deck: 5 Heroes + Special Skill Command -->
+    <!-- Bottom Command Deck: Active Hero Badge + Special Skill Command -->
     <footer class="command-deck">
-      <div class="hero-strip" id="hero-strip"></div>
       <div class="skill-row">
+        <div id="active-hero-chip" class="active-hero-chip" title="Tap to switch Hero">
+          <div id="active-hero-thumb" class="active-hero-thumb"></div>
+          <span id="active-hero-name" class="active-hero-name">Popo</span>
+        </div>
         <button id="btn-skill" class="rpg-skill-btn">
           <span id="skill-icon" class="skill-emblem"></span>
           <span class="skill-text">
