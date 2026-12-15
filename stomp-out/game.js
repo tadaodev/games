@@ -295,10 +295,8 @@
     return tiles;
   }
 
-  function calcJumpAtk(targetR, targetC) {
-    if (!heroPos) return 2;
-    const dist = Math.max(Math.abs(targetR - heroPos.r), Math.abs(targetC - heroPos.c));
-    return dist >= 2 ? 2 : 1;
+  function calcJumpAtk() {
+    return 1;
   }
 
   function countEnemies() {
@@ -424,16 +422,11 @@
       elStatusHint.textContent = "Tap destination tile to slice path!";
     } else if (!heroPos) {
       elStatusBadge.className = "ribbon-badge sky";
-      elStatusBadge.textContent = "SKY DIVE: 2 DMG · NO POP-UP";
+      elStatusBadge.textContent = "SKY DIVE: NO POP-UP";
       elStatusHint.textContent = st.hint;
-    } else if (hoverTile) {
-      const atk = calcJumpAtk(hoverTile.r, hoverTile.c);
-      elStatusBadge.className = atk >= 2 ? "ribbon-badge atk2" : "ribbon-badge atk1";
-      elStatusBadge.textContent = atk >= 2 ? "HIGH DIVE: ATK 2" : "SHORT HOP: ATK 1";
-      elStatusHint.textContent = atk >= 2 ? "2+ tiles away = 2 DMG!" : "Jump 2+ tiles for ATK 2!";
     } else {
-      elStatusBadge.className = "ribbon-badge atk2";
-      elStatusBadge.textContent = "DIST 2+ = ATK 2";
+      elStatusBadge.className = "ribbon-badge atk1";
+      elStatusBadge.textContent = "STOMP: 1 DMG (+)";
       elStatusHint.textContent = st.hint;
     }
   }
@@ -572,7 +565,8 @@
   function executeJumpStomp(targetR, targetC) {
     pushHistory();
     const isFirstDrop = !heroPos;
-    const atk = calcJumpAtk(targetR, targetC);
+    const atk = calcJumpAtk();
+    const dist = isFirstDrop ? 2 : Math.max(Math.abs(targetR - heroPos.r), Math.abs(targetC - heroPos.c));
     const endPos = tileCenter(targetR, targetC);
     // Move 1 launches in a huge heroic arc from the bottom-right floating launch islet!
     const startPos = isFirstDrop ? getStartIsletPos() : tileCenter(heroPos.r, heroPos.c);
@@ -580,17 +574,17 @@
     moves++;
     gameState = "animating";
     heroPose = 1;
-    window.SFX.jump(atk >= 2, isFirstDrop);
+    window.SFX.jump(dist >= 2, isFirstDrop);
     updateUI();
 
     activeAnim = {
       type: "jump",
       isFirstDrop,
       t: 0,
-      duration: isFirstDrop ? 0.48 : atk >= 2 ? 0.36 : 0.25,
+      duration: isFirstDrop ? 0.48 : dist >= 2 ? 0.34 : 0.25,
       startPos,
       endPos,
-      arcHeight: isFirstDrop ? Math.max(135, view.tw * 1.55) : atk >= 2 ? view.tw * 1.15 : view.tw * 0.55,
+      arcHeight: isFirstDrop ? Math.max(135, view.tw * 1.55) : dist >= 2 ? view.tw * 1.05 : view.tw * 0.55,
       trailAcc: 0,
       onComplete() {
         heroPos = { r: targetR, c: targetC };

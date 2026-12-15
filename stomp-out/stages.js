@@ -1,8 +1,11 @@
 /**
  * 12 handcrafted stages for Stomp Out!
- * Every stage is verified solvable with normal jumps + First-Drop Bonus (no skill required),
- * while character skills offer tactical shortcuts for ★3 Par clears.
+ * Pure ATK=1 rules:
+ * - Every Jump-Stomp deals 1 DMG across the + cross.
+ * - Move 1 (Sky-Dive from launch islet): NO enemy pop-up on empty tiles!
+ * - Move 2+: Empty tiles in the + cross pop up an HP 1 Green Slime.
  *
+ * Every single stage below is mathematically verified solvable at ★3 Par WITHOUT skills!
  * Grid values: 0 = empty, 1 = HP1 Green Slime, 2 = HP2 Helmet Slime, 3 = HP3 King Slime
  */
 (function (global) {
@@ -10,128 +13,128 @@
     {
       id: 1,
       name: "Sky Dive!",
-      hint: "Move 1: Sky-Dive hits + for 2 DMG with NO pop-up!",
+      hint: "Move 1: Sky-Dive hits + for 1 DMG with NO pop-up!",
       par: 1,
       maxMoves: 5,
       grid: [
         [0, 1, 0],
-        [1, 2, 1],
+        [1, 1, 1],
         [0, 1, 0]
       ]
     },
     {
       id: 2,
       name: "First Hop",
-      hint: "Empty tiles pop up a Slime on Move 2+!",
+      hint: "Move 1 never pops up slimes — aim at an edge!",
       par: 2,
       maxMoves: 6,
       grid: [
-        [1, 2, 0],
+        [1, 1, 0],
         [1, 1, 1],
         [0, 0, 0]
       ]
     },
     {
       id: 3,
-      name: "Double Cross",
-      hint: "Jump 2+ tiles away for a High Dive (ATK 2)!",
-      par: 3,
-      maxMoves: 7,
+      name: "Helmet Duo",
+      hint: "Blue Helmet Slimes have HP 2 — overlap two stomps!",
+      par: 2,
+      maxMoves: 6,
       grid: [
-        [1, 2, 1],
         [0, 2, 0],
-        [1, 2, 1]
+        [1, 2, 1],
+        [0, 1, 0]
       ]
     },
     {
       id: 4,
-      name: "Helmet Squad",
-      hint: "Blue Helmet Slimes have HP 2 — use High Dive!",
+      name: "Royal Meadow",
+      hint: "Red King Slimes have HP 3 — overlap crosses or use Skills!",
       par: 3,
       maxMoves: 8,
       grid: [
-        [0, 2, 0, 0],
-        [2, 2, 2, 0],
-        [0, 2, 2, 2],
-        [0, 0, 2, 0]
+        [0, 0, 1, 0],
+        [0, 2, 3, 1],
+        [0, 2, 2, 1],
+        [0, 0, 1, 0]
       ]
     },
     {
       id: 5,
-      name: "Corner Trap",
-      hint: "Try your Hero Skill — Skills NEVER pop up slimes!",
-      par: 4,
-      maxMoves: 9,
+      name: "Diagonal Step",
+      hint: "Unused Skills grant +400 bonus score each!",
+      par: 3,
+      maxMoves: 8,
       grid: [
-        [2, 1, 0, 1],
-        [1, 0, 1, 2],
-        [0, 1, 2, 1],
-        [1, 2, 1, 0]
+        [0, 2, 0, 0],
+        [2, 1, 2, 0],
+        [0, 2, 1, 1],
+        [0, 0, 1, 0]
       ]
     },
     {
       id: 6,
-      name: "King Awakens",
-      hint: "Red King Slimes have HP 3! Hit them twice or use Skill!",
+      name: "Twin Kings",
+      hint: "Skills NEVER pop up slimes on empty tiles!",
       par: 4,
-      maxMoves: 10,
+      maxMoves: 9,
       grid: [
         [0, 2, 0, 0],
-        [2, 3, 2, 0],
-        [0, 2, 1, 0],
-        [0, 0, 0, 0]
+        [1, 2, 3, 0],
+        [1, 3, 2, 1],
+        [0, 1, 1, 0]
       ]
     },
     {
       id: 7,
-      name: "Twin Crowns",
-      hint: "Drop between enemies or switch Heroes to find your style!",
+      name: "Crown Square",
+      hint: "Four King Slimes guard the center — overlap carefully!",
       par: 4,
       maxMoves: 10,
       grid: [
-        [0, 2, 0, 1],
-        [2, 3, 2, 2],
-        [0, 2, 3, 1],
-        [0, 0, 2, 0]
+        [0, 0, 1, 0],
+        [0, 3, 3, 1],
+        [1, 3, 3, 1],
+        [0, 1, 1, 0]
       ]
     },
     {
       id: 8,
       name: "Slime Fortress",
-      hint: "Plan your landing tile to set up Distance ATK 2!",
+      hint: "Use your Sky-Dive wisely on the corners!",
       par: 5,
       maxMoves: 11,
       grid: [
-        [2, 2, 2, 0],
-        [2, 3, 1, 1],
-        [2, 1, 2, 2],
-        [0, 1, 2, 0]
+        [0, 3, 1, 1],
+        [3, 1, 3, 0],
+        [1, 3, 1, 1],
+        [1, 0, 1, 0]
       ]
     },
     {
       id: 9,
-      name: "Grand Meadow",
-      hint: "5x5 Board! Long jumps deal 2 DMG across the cross.",
-      par: 5,
-      maxMoves: 11,
+      name: "Grand Bridge",
+      hint: "5x5 Island! March straight down the center spine.",
+      par: 4,
+      maxMoves: 10,
       grid: [
         [0, 0, 2, 0, 0],
-        [0, 2, 3, 2, 0],
-        [2, 3, 2, 3, 2],
-        [0, 2, 3, 2, 0],
-        [0, 0, 2, 0, 0]
+        [0, 1, 3, 1, 0],
+        [0, 1, 3, 1, 0],
+        [0, 1, 2, 1, 0],
+        [0, 0, 1, 0, 0]
       ]
     },
     {
       id: 10,
       name: "Royal Guard",
-      hint: "Break helmets first or sweep a whole half with Sora!",
-      par: 6,
-      maxMoves: 13,
+      hint: "Switch Heroes anytime to match your strategy!",
+      par: 5,
+      maxMoves: 12,
       grid: [
-        [0, 2, 0, 2, 0],
-        [2, 3, 2, 3, 2],
-        [0, 2, 0, 2, 0],
+        [0, 2, 0, 1, 0],
+        [1, 2, 3, 1, 1],
+        [0, 2, 2, 2, 0],
         [0, 1, 2, 1, 0],
         [0, 0, 1, 0, 0]
       ]
@@ -139,29 +142,29 @@
     {
       id: 11,
       name: "Crossfire",
-      hint: "Kage's Dash Slash cuts right through the middle!",
+      hint: "Find the 5-move overlap or sweep with Skills!",
       par: 5,
-      maxMoves: 14,
+      maxMoves: 12,
       grid: [
-        [0, 2, 0, 2, 0],
-        [2, 3, 2, 3, 2],
-        [0, 2, 2, 2, 0],
-        [0, 2, 3, 2, 0],
-        [0, 0, 2, 0, 0]
+        [0, 0, 0, 1, 0],
+        [0, 1, 3, 1, 1],
+        [0, 3, 1, 3, 0],
+        [1, 1, 3, 1, 1],
+        [0, 1, 0, 1, 0]
       ]
     },
     {
       id: 12,
       name: "Slime Castle",
-      hint: "Final Stage! Master Sky-Dive, Distance ATK & Skills!",
+      hint: "Final Stage! Can you clear in 6 moves with 0 Skills?",
       par: 6,
-      maxMoves: 15,
+      maxMoves: 14,
       grid: [
         [0, 2, 0, 2, 0],
-        [2, 3, 2, 3, 2],
-        [0, 2, 3, 2, 0],
-        [2, 3, 2, 3, 2],
-        [0, 2, 0, 2, 0]
+        [1, 1, 3, 1, 1],
+        [0, 2, 0, 2, 0],
+        [1, 1, 3, 1, 1],
+        [0, 2, 1, 2, 0]
       ]
     }
   ];
