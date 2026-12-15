@@ -467,6 +467,9 @@
   function loadStage(idx) {
     stageIdx = Math.max(0, Math.min(window.STOMP_STAGES.length - 1, idx));
     window.SFX.setBiome(Math.floor(stageIdx / 3));
+    if (elLogoScreen.classList.contains("hidden") && elTitleScreen.classList.contains("hidden")) {
+      window.SFX.startBgm();
+    }
     const st = currentStage();
     gridSize = st.grid.length;
     grid = st.grid.map((row) =>
@@ -890,7 +893,7 @@
     if (countEnemies() === 0) {
       gameState = "victory";
       heroPose = 4;
-      window.SFX.victory();
+      window.SFX.victory(stageIdx === window.STOMP_STAGES.length - 1);
       const stars = moves <= st.par ? 3 : moves <= st.par + 2 ? 2 : 1;
       const basePts = 1000;
       const remainingMoves = Math.max(0, st.maxMoves - moves);

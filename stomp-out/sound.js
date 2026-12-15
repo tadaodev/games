@@ -390,17 +390,91 @@
       this.playTone({ type: "triangle", freq: 660, endFreq: 880, duration: 0.055, gain: 0.1 });
     }
 
-    victory() {
-      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-      notes.forEach((n, i) => {
-        this.playTone({ type: "triangle", freq: n, duration: 0.22, gain: 0.17, delay: i * 0.085 });
+    victory(isGrandFinale = false) {
+      // Stop battle BGM so the victory fanfare rings out cleanly!
+      this.stopBgm();
+
+      // Triumphant RPG Victory Fanfare (Lead + Harmony + Harp flourish + Snare)
+      const lead = isGrandFinale
+        ? [
+            { f: 523.25, t: 0.00, d: 0.11 }, // C5
+            { f: 523.25, t: 0.12, d: 0.11 }, // C5
+            { f: 523.25, t: 0.24, d: 0.11 }, // C5
+            { f: 659.25, t: 0.36, d: 0.22 }, // E5
+            { f: 587.33, t: 0.58, d: 0.14 }, // D5
+            { f: 659.25, t: 0.72, d: 0.14 }, // E5
+            { f: 783.99, t: 0.86, d: 0.26 }, // G5
+            { f: 880.00, t: 1.14, d: 0.14 }, // A5
+            { f: 987.77, t: 1.28, d: 0.14 }, // B5
+            { f: 1046.50, t: 1.44, d: 0.72 } // C6!
+          ]
+        : [
+            { f: 523.25, t: 0.00, d: 0.11 }, // C5
+            { f: 659.25, t: 0.11, d: 0.11 }, // E5
+            { f: 783.99, t: 0.22, d: 0.18 }, // G5
+            { f: 659.25, t: 0.42, d: 0.12 }, // E5
+            { f: 783.99, t: 0.54, d: 0.12 }, // G5
+            { f: 1046.50, t: 0.68, d: 0.62 } // C6!
+          ];
+
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const playFanfareTone = ({ type, freq, duration, gain, delay }) => {
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(gain, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      };
+
+      // Lead brass/flute melody
+      lead.forEach((n) => {
+        playFanfareTone({ type: "triangle", freq: n.f, duration: n.d, gain: 0.2, delay: n.t });
+        playFanfareTone({ type: "sawtooth", freq: n.f, duration: n.d * 0.9, gain: 0.06, delay: n.t });
       });
+
+      // Warm finale chord underneath the final high C6
+      const finaleAt = isGrandFinale ? 1.44 : 0.68;
+      [261.63, 329.63, 392.00, 523.25].forEach((cf) => {
+        playFanfareTone({ type: "triangle", freq: cf, duration: 0.72, gain: 0.11, delay: finaleAt });
+      });
+
+      // Sparkling harp glissando ascending into the finale chord
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((hf, idx) => {
+        playFanfareTone({ type: "sine", freq: hf, duration: 0.25, gain: 0.08, delay: finaleAt + idx * 0.045 });
+      });
+
+      // Crisp snare roll leading into the final chord
+      for (let i = 0; i < 4; i++) {
+        this.playNoise({ duration: 0.06, gain: 0.09, freq: 3000, filterType: "highpass", delay: finaleAt - 0.18 + i * 0.045 });
+      }
     }
 
     fail() {
+      this.stopBgm();
+      const ctx = this.ensureContext();
+      if (!ctx) return;
       const notes = [392, 349.23, 311.13, 261.63];
       notes.forEach((n, i) => {
-        this.playTone({ type: "sawtooth", freq: n, duration: 0.2, gain: 0.1, delay: i * 0.11 });
+        const now = ctx.currentTime + i * 0.12;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(n, now);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.24);
       });
     }
   }
