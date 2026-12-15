@@ -159,93 +159,93 @@
   // Isometric layout metrics (CSS pixels)
   let view = { w: 600, h: 520, tw: 96, th: 52, blockH: 30, originX: 300, originY: 160 };
 
-  // 4 Rich RPG World Biomes (3 stages each)
+  // 4 Rich RPG World Biomes (3 stages each) with painted Nano Banana 3 backgrounds
   const BIOMES = [
     {
       name: "Emerald Sky",
+      bgKey: "bg_meadow",
+      bgSrc: "./assets/bg/bg_meadow.webp",
       sky: ["#0284c7", "#38bdf8", "#7dd3fc", "#1d4ed8", "#1e3a8a"],
-      sun: { x: 0.82, y: 0.16, r: 34, color: "#fef08a", glow: "rgba(254, 240, 138, 0.32)" },
-      cloudColor: "rgba(255, 255, 255, 0.78)",
-      farIslandColor: "#3b82f6",
-      farIslandTop: "#4ade80",
-      tileA: "#68c74a",
-      tileB: "#55b33d",
-      tileRim: "#2f6b21",
-      tileLip: "#3f8d2b",
-      cliffL1: "#b88f58",
-      cliffL2: "#a27b47",
-      cliffR1: "#7f5d32",
-      cliffR2: "#6b4d27",
-      underRock: "#543b1f",
-      underRockDark: "#3a2713",
-      vineColor: "#22c55e",
-      moteColor: "rgba(255, 255, 220, 0.75)",
+      tileA: "#74d152",
+      tileA2: "#4ca635",
+      tileB: "#5ec042",
+      tileB2: "#3f912c",
+      tileRim: "#2b5e1d",
+      tileLip: "#3c8528",
+      cliffL1: "#c49a62",
+      cliffL2: "#9e7745",
+      cliffR1: "#856235",
+      cliffR2: "#634623",
+      underRock: "#5c4223",
+      underRockDark: "#3b2914",
+      vineColor: "#4ade80",
+      moteColor: "rgba(255, 250, 210, 0.85)",
       isNight: false,
       isVolcano: false
     },
     {
       name: "Sunset Ruins",
+      bgKey: "bg_sunset",
+      bgSrc: "./assets/bg/bg_sunset.webp",
       sky: ["#7c2d12", "#ea580c", "#fb923c", "#f59e0b", "#451a03"],
-      sun: { x: 0.22, y: 0.24, r: 44, color: "#fde047", glow: "rgba(251, 146, 60, 0.38)" },
-      cloudColor: "rgba(254, 215, 170, 0.65)",
-      farIslandColor: "#9a3412",
-      farIslandTop: "#d97706",
-      tileA: "#84a942",
-      tileB: "#719436",
+      tileA: "#a3c04e",
+      tileA2: "#738f2c",
+      tileB: "#8eaa3f",
+      tileB2: "#617a23",
       tileRim: "#465e1f",
       tileLip: "#587528",
-      cliffL1: "#d69e66",
-      cliffL2: "#c28a52",
-      cliffR1: "#966336",
-      cliffR2: "#805129",
+      cliffL1: "#dfa56b",
+      cliffL2: "#b87d45",
+      cliffR1: "#966134",
+      cliffR2: "#704521",
       underRock: "#663f1e",
       underRockDark: "#452912",
-      vineColor: "#65a30d",
-      moteColor: "rgba(254, 215, 170, 0.8)",
+      vineColor: "#84cc16",
+      moteColor: "rgba(254, 215, 170, 0.85)",
       isNight: false,
       isVolcano: false
     },
     {
       name: "Crystal Twilight",
+      bgKey: "bg_twilight",
+      bgSrc: "./assets/bg/bg_twilight.webp",
       sky: ["#0f172a", "#312e81", "#4c1d95", "#1e1b4b", "#090d1f"],
-      sun: { x: 0.78, y: 0.17, r: 28, color: "#fef9c3", glow: "rgba(196, 181, 253, 0.28)" },
-      cloudColor: "rgba(167, 139, 250, 0.28)",
-      farIslandColor: "#312e81",
-      farIslandTop: "#2dd4bf",
-      tileA: "#2dd4bf",
-      tileB: "#14b8a6",
-      tileRim: "#115e59",
-      tileLip: "#0f766e",
+      tileA: "#38d9c4",
+      tileA2: "#169c8e",
+      tileB: "#25c4b0",
+      tileB2: "#128277",
+      tileRim: "#0f4f4a",
+      tileLip: "#0d736a",
       cliffL1: "#64748b",
       cliffL2: "#475569",
-      cliffR1: "#334155",
-      cliffR2: "#1e293b",
+      cliffR1: "#3b4759",
+      cliffR2: "#242e3d",
       underRock: "#1e293b",
       underRockDark: "#0f172a",
-      vineColor: "#38bdf8",
-      moteColor: "rgba(165, 243, 252, 0.85)",
+      vineColor: "#67e8f9",
+      moteColor: "rgba(165, 243, 252, 0.9)",
       isNight: true,
       isVolcano: false
     },
     {
       name: "Slime Castle",
+      bgKey: "bg_castle",
+      bgSrc: "./assets/bg/bg_castle.webp",
       sky: ["#1c0a0a", "#7f1d1d", "#991b1b", "#450a0a", "#140707"],
-      sun: { x: 0.5, y: 0.18, r: 42, color: "#fca5a5", glow: "rgba(239, 68, 68, 0.34)" },
-      cloudColor: "rgba(248, 113, 113, 0.22)",
-      farIslandColor: "#291515",
-      farIslandTop: "#7f1d1d",
-      tileA: "#6b7280",
-      tileB: "#575e6b",
-      tileRim: "#1f2937",
-      tileLip: "#374151",
-      cliffL1: "#44403c",
-      cliffL2: "#363330",
-      cliffR1: "#292524",
+      tileA: "#7b8290",
+      tileA2: "#525866",
+      tileB: "#686f7d",
+      tileB2: "#434957",
+      tileRim: "#1f2430",
+      tileLip: "#373e4d",
+      cliffL1: "#57534e",
+      cliffL2: "#3f3b37",
+      cliffR1: "#332f2c",
       cliffR2: "#1c1917",
-      underRock: "#1c1917",
-      underRockDark: "#0c0a09",
-      vineColor: "#f97316",
-      moteColor: "rgba(251, 146, 60, 0.9)",
+      underRock: "#262220",
+      underRockDark: "#12100f",
+      vineColor: "#fb923c",
+      moteColor: "rgba(251, 146, 60, 0.92)",
       isNight: true,
       isVolcano: true
     }
@@ -278,7 +278,8 @@
   function loadImages() {
     const entries = [
       ["slimes", "./assets/sprites/slimes.png"],
-      ...HEROES.map((h) => [h.id, h.sprite])
+      ...HEROES.map((h) => [h.id, h.sprite]),
+      ...BIOMES.map((b) => [b.bgKey, b.bgSrc])
     ];
     let loaded = 0;
     return new Promise((resolve) => {
@@ -1071,14 +1072,17 @@
     ctx.strokeStyle = b.isVolcano ? "rgba(239, 68, 68, 0.45)" : "rgba(15, 10, 5, 0.3)";
     ctx.stroke();
 
-    // Top surface diamond
+    // Top surface diamond with painterly gradient
     ctx.beginPath();
     ctx.moveTo(x, y - hh);
     ctx.lineTo(x + hw, y);
     ctx.lineTo(x, y + hh);
     ctx.lineTo(x - hw, y);
     ctx.closePath();
-    ctx.fillStyle = isAlt ? b.tileA : b.tileB;
+    const tGrad = ctx.createLinearGradient(x, y - hh, x, y + hh);
+    tGrad.addColorStop(0, isAlt ? b.tileA : b.tileB);
+    tGrad.addColorStop(1, isAlt ? b.tileA2 : b.tileB2);
+    ctx.fillStyle = tGrad;
     ctx.fill();
 
     // Subtle sunlit top-left bevel highlight
@@ -1219,138 +1223,52 @@
 
   function drawBackdrop() {
     const b = currentBiome();
-    // Rich multi-stop biome sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, view.h);
-    sky.addColorStop(0, b.sky[0]);
-    sky.addColorStop(0.32, b.sky[1]);
-    sky.addColorStop(0.58, b.sky[2]);
-    sky.addColorStop(0.74, b.sky[3]);
-    sky.addColorStop(1, b.sky[4]);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, view.w, view.h);
+    const bgImg = images[b.bgKey];
 
-    // Twinkling stars for Twilight & Volcano biomes
-    if (b.isNight) {
-      ctx.save();
-      for (const st of starsBg) {
-        const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * 2.2 + st.phase));
-        ctx.globalAlpha = tw;
-        ctx.fillStyle = b.isVolcano ? "#fecaca" : "#fef9c3";
-        ctx.beginPath();
-        ctx.arc(st.x * view.w, st.y * view.h, st.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      // Painterly Nano Banana 3 background with subtle living breath zoom
+      const zoom = 1.03 + Math.sin(time * 0.35) * 0.012;
+      const scale = Math.max(view.w / bgImg.naturalWidth, view.h / bgImg.naturalHeight) * zoom;
+      const dw = bgImg.naturalWidth * scale;
+      const dh = bgImg.naturalHeight * scale;
+      const dx = (view.w - dw) / 2;
+      const dy = (view.h - dh) / 2;
+      ctx.drawImage(bgImg, dx, dy, dw, dh);
+
+      // Subtle atmospheric vignette so the playable island pops forward cleanly
+      const vig = ctx.createRadialGradient(view.w * 0.5, view.h * 0.48, view.w * 0.18, view.w * 0.5, view.h * 0.5, view.w * 0.78);
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(1, "rgba(10, 15, 30, 0.32)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, view.w, view.h);
+    } else {
+      // Fallback gradient while image loads
+      const sky = ctx.createLinearGradient(0, 0, 0, view.h);
+      sky.addColorStop(0, b.sky[0]);
+      sky.addColorStop(0.5, b.sky[2]);
+      sky.addColorStop(1, b.sky[4]);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, view.w, view.h);
     }
 
-    // Aurora ribbon for Crystal Twilight
-    if (b.isNight && !b.isVolcano) {
-      ctx.save();
-      ctx.globalAlpha = 0.22;
-      const aur = ctx.createLinearGradient(0, view.h * 0.08, view.w, view.h * 0.28);
-      aur.addColorStop(0, "#2dd4bf");
-      aur.addColorStop(0.5, "#a855f7");
-      aur.addColorStop(1, "#38bdf8");
-      ctx.strokeStyle = aur;
-      ctx.lineWidth = 26;
-      ctx.beginPath();
-      for (let x = 0; x <= view.w; x += 24) {
-        const y = view.h * 0.16 + Math.sin(x * 0.014 + time * 0.9) * 16;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Sun or Moon with atmospheric halo
-    const sx = b.sun.x * view.w;
-    const sy = b.sun.y * view.h;
-    const glow = ctx.createRadialGradient(sx, sy, b.sun.r * 0.2, sx, sy, b.sun.r * 3.4);
-    glow.addColorStop(0, b.sun.glow);
-    glow.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(sx, sy, b.sun.r * 3.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = b.sun.color;
-    ctx.beginPath();
-    ctx.arc(sx, sy, b.sun.r, 0, Math.PI * 2);
-    ctx.fill();
-    if (b.isNight && !b.isVolcano) {
-      // Crescent moon cutout
-      ctx.fillStyle = b.sky[1];
-      ctx.beginPath();
-      ctx.arc(sx - b.sun.r * 0.35, sy - b.sun.r * 0.15, b.sun.r * 0.85, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Distant floating background islands (parallax depth!)
-    ctx.save();
-    ctx.globalAlpha = 0.45;
-    const farIslands = [
-      { x: view.w * 0.14, y: view.h * 0.44 + Math.sin(time * 0.9) * 4, w: 68, h: 24 },
-      { x: view.w * 0.86, y: view.h * 0.36 + Math.sin(time * 0.8 + 2) * 5, w: 54, h: 20 }
-    ];
-    for (const fi of farIslands) {
-      ctx.fillStyle = b.farIslandColor;
-      ctx.beginPath();
-      ctx.moveTo(fi.x - fi.w / 2, fi.y);
-      ctx.lineTo(fi.x + fi.w / 2, fi.y);
-      ctx.lineTo(fi.x, fi.y + fi.h * 1.4);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = b.farIslandTop;
-      ctx.beginPath();
-      ctx.ellipse(fi.x, fi.y, fi.w / 2, fi.h * 0.35, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Shimmering horizon / sea bands
-    ctx.save();
-    ctx.fillStyle = b.isVolcano ? "rgba(251, 146, 60, 0.16)" : "rgba(255, 255, 255, 0.14)";
-    for (let i = 0; i < 6; i++) {
-      const wy = view.h * (0.72 + i * 0.048);
-      const wx = ((time * 16 * (i % 2 ? 1 : -1) + i * 110) % (view.w + 160)) - 80;
-      ctx.fillRect(wx, wy, 90 + i * 14, 3);
-    }
-    ctx.restore();
-
-    // Fluffy drifting clouds
-    ctx.save();
-    ctx.fillStyle = b.cloudColor;
-    for (const cl of clouds) {
-      const cx = ((cl.x + time * cl.spd) % 1.25 - 0.12) * view.w;
-      const cy = cl.y * view.h;
-      const r = 18 * cl.s;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.9, cy - r * 0.25, r * 0.85, 0, Math.PI * 2);
-      ctx.arc(cx + r * 1.7, cy, r * 0.75, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Ambient floating motes (petals / fireflies / embers)
+    // Ambient floating motes (sunlit pollen / fireflies / volcanic embers)
     ctx.save();
     ctx.fillStyle = b.moteColor;
     for (const m of ambientMotes) {
       const my = ((m.y - time * m.spdY) % 1 + 1) % 1;
       const mx = m.x + Math.sin(time * 1.6 + m.phase) * 0.025;
+      ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(time * 2.5 + m.phase));
       ctx.beginPath();
       ctx.arc(mx * view.w, my * view.h, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    // Soft floating-island shadow on the sea below
+    // Soft floating-island drop shadow below the board
     const mid = tileCenter((gridSize - 1) / 2, (gridSize - 1) / 2);
     ctx.beginPath();
-    ctx.ellipse(mid.x, mid.y + view.blockH + view.th * (gridSize * 0.56), view.tw * gridSize * 0.42, view.th * gridSize * 0.24, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(10, 15, 30, 0.3)";
+    ctx.ellipse(mid.x, mid.y + view.blockH + view.th * (gridSize * 0.58), view.tw * gridSize * 0.44, view.th * gridSize * 0.22, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(10, 15, 30, 0.34)";
     ctx.fill();
   }
 
