@@ -14,12 +14,12 @@
   // Dedicated Title / Logo Screen Overture (Majestic Floating Sky Theme in F Major)
   const TITLE_TRACK = {
     stepMs: 245,
-    leadWave: "sine",
-    leadGain: 0.22,
+    leadWave: "triangle",
+    leadGain: 0.26,
     arpWave: "sine",
-    arpGain: 0.12,
+    arpGain: 0.14,
     bassWave: "triangle",
-    bassGain: 0.18,
+    bassGain: 0.2,
     snareFreq: 4500,
     snareGain: 0.0,
     melody: [
@@ -230,9 +230,17 @@
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
       if (this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().then(() => {
+          if (this.bgmTimer && this.enabled && this.bgmEnabled && !this.paused) {
+            this._tickBgm();
+          }
+        }).catch(() => {});
       }
       return this.ctx;
+    }
+
+    isRunning() {
+      return Boolean(this.ctx && this.ctx.state === "running");
     }
 
     _activeTrack() {

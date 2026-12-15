@@ -54,10 +54,33 @@ html, body {
               url("./assets/bg/bg_meadow.webp") center/cover no-repeat;
 }
 
-.title-bgm-btn {
+.title-bgm-pill {
   position: absolute;
   top: 14px;
   right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 2px solid #fde047;
+  background: linear-gradient(180deg, #92400e 0%, #5c280b 100%);
+  color: #fef3c7;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b160a, 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.title-bgm-pill svg {
+  width: 16px;
+  height: 16px;
+}
+
+.title-bgm-pill.playing {
+  background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+  border-color: #86efac;
 }
 
 .logo-stage {
@@ -879,6 +902,54 @@ html, body {
 .score-line {
   display: flex;
   justify-content: space-between;
+}
+
+.score-line.bonus-x2 {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(180, 83, 9, 0.4);
+  color: #b45309;
+  font-weight: 900;
+  font-size: 0.82rem;
+}
+
+.finale-modal {
+  max-width: 360px;
+}
+
+.finale-hero-art {
+  width: 96px;
+  height: 96px;
+  margin: 4px auto 6px;
+  background-repeat: no-repeat;
+  background-size: 288px 192px;
+  background-position: -96px -96px; /* Frame 4: Victory Pose! */
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.3));
+}
+
+.finale-hero-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.finale-hero-meta strong {
+  font-size: 1rem;
+  color: #3b2314;
+}
+
+.rank-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  border: 1.5px solid #fde047;
 }
 
 .new-best-tag {

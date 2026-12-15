@@ -6,18 +6,19 @@
   <title>Stomp Out! — tocoon</title>
   <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body>
   <div id="app">
     <!-- 1. Game Logo Title Screen -->
     <section id="logo-screen" class="logo-screen">
-      <button id="btn-title-bgm" class="rpg-icon-btn title-bgm-btn" title="Play Title Music" aria-label="Play Title Music">
+      <button id="btn-title-bgm" class="title-bgm-pill" title="Play Title Music" aria-label="Play Title Music">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 18V5l12-2v13"/>
           <circle cx="6" cy="18" r="3"/>
           <circle cx="18" cy="16" r="3"/>
         </svg>
+        <span id="title-bgm-label">MUSIC ON</span>
       </button>
       <div class="logo-stage">
         <div class="title-brand">tocoon PRESENTS</div>
@@ -165,6 +166,26 @@
         </div>
       </div>
 
+      <!-- All-Stages Grand Finale Result Overlay -->
+      <div id="finale-overlay" class="overlay hidden">
+        <div class="rpg-modal finale-modal">
+          <div class="modal-ribbon">ALL STAGES COMPLETE!</div>
+          <div id="finale-hero-art" class="finale-hero-art"></div>
+          <div class="finale-hero-meta">
+            <strong id="finale-hero-name">Popo · Knight</strong>
+            <span id="finale-rank-badge" class="rank-badge">RANK S</span>
+          </div>
+          <div class="score-box finale-score-box">
+            <div class="score-total-row">
+              <span>HERO TOTAL SCORE</span>
+              <strong id="finale-total-score">0</strong>
+            </div>
+            <div id="finale-breakdown" class="score-breakdown"></div>
+          </div>
+          <button id="btn-finale-heroes" class="rpg-btn green start-btn">▶ Back to Hero Select</button>
+        </div>
+      </div>
+
       <!-- Stage Select Overlay -->
       <div id="stage-overlay" class="overlay hidden">
         <div class="rpg-modal stage-modal">
@@ -201,9 +222,9 @@
     </footer>
   </div>
 
-  <script src="./ytgame-wrapper.js?v=6"></script>
-  <script src="./sound.js?v=6"></script>
-  <script src="./stages.js?v=6"></script>
-  <script src="./game.js?v=6"></script>
+  <script src="./ytgame-wrapper.js?v=7"></script>
+  <script src="./sound.js?v=7"></script>
+  <script src="./stages.js?v=7"></script>
+  <script src="./game.js?v=7"></script>
 </body>
 </html>

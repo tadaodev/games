@@ -90,6 +90,7 @@
   const elStatusHint = document.getElementById("status-hint");
   const elLogoScreen = document.getElementById("logo-screen");
   const btnTitleBgm = document.getElementById("btn-title-bgm");
+  const elTitleBgmLabel = document.getElementById("title-bgm-label");
   const btnTapStart = document.getElementById("btn-tap-start");
   const elTitleScreen = document.getElementById("title-screen");
   const elSelectHeroGrid = document.getElementById("select-hero-grid");
@@ -128,6 +129,13 @@
   const elScoreBreakdown = document.getElementById("score-breakdown");
   const btnRetryModal = document.getElementById("btn-retry-modal");
   const btnNextModal = document.getElementById("btn-next-modal");
+  const elFinaleOverlay = document.getElementById("finale-overlay");
+  const elFinaleHeroArt = document.getElementById("finale-hero-art");
+  const elFinaleHeroName = document.getElementById("finale-hero-name");
+  const elFinaleRankBadge = document.getElementById("finale-rank-badge");
+  const elFinaleTotalScore = document.getElementById("finale-total-score");
+  const elFinaleBreakdown = document.getElementById("finale-breakdown");
+  const btnFinaleHeroes = document.getElementById("btn-finale-heroes");
   const elStageOverlay = document.getElementById("stage-overlay");
   const elStageGrid = document.getElementById("stage-grid");
   const btnCloseStages = document.getElementById("btn-close-stages");
@@ -497,6 +505,7 @@
     cutIn = null;
 
     elResultOverlay.classList.add("hidden");
+    elFinaleOverlay.classList.add("hidden");
     elHalfPicker.classList.add("hidden");
     resizeCanvas();
     updateUI();
@@ -904,7 +913,9 @@
       const turnBonus = remainingMoves * 300;
       const parBonus = moves <= st.par ? 500 : 0;
       const unusedSkillBonus = skillUses * 400;
-      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus;
+      const noSkillClear = skillUses === currentHero().maxUses;
+      const subTotal = basePts + turnBonus + parBonus + unusedSkillBonus;
+      const stageScore = noSkillClear ? subTotal * 2 : subTotal;
 
       const heroProg = getHeroProgress();
       const isNewBest = !heroProg.scoresMap[st.id] || stageScore > heroProg.scoresMap[st.id];
@@ -925,8 +936,9 @@
 
       setTimeout(() => {
         if (gameState !== "victory") return;
+        const isFinalStage = stageIdx === window.STOMP_STAGES.length - 1;
         elResultStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-        elResultTitle.textContent = stageIdx === window.STOMP_STAGES.length - 1 ? "ALL STAGES CLEAR!" : "STAGE CLEAR!";
+        elResultTitle.textContent = isFinalStage ? "ALL STAGES CLEAR!" : "STAGE CLEAR!";
         elResultDesc.textContent = `Cleared in ${moves} move${moves === 1 ? "" : "s"} (★3 Par: ${st.par})`;
         elResultScoreVal.innerHTML = `${stageScore.toLocaleString()}${isNewBest ? '<span class="new-best-tag">NEW BEST</span>' : ""}`;
         elScoreBreakdown.innerHTML = `
@@ -934,9 +946,10 @@
           <div class="score-line"><span>Moves Saved (${remainingMoves} left)</span><span>+${turnBonus.toLocaleString()}</span></div>
           ${parBonus > 0 ? `<div class="score-line"><span>★3 Par Bonus</span><span>+${parBonus.toLocaleString()}</span></div>` : ""}
           <div class="score-line"><span>Unused Skill Bonus (x${skillUses})</span><span>+${unusedSkillBonus.toLocaleString()}</span></div>
+          ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>×2.0!</span></div>` : ""}
         `;
         elScoreBox.classList.remove("hidden");
-        btnNextModal.textContent = stageIdx === window.STOMP_STAGES.length - 1 ? "Play Stage 1 ▶" : "Next Stage ▶";
+        btnNextModal.textContent = isFinalStage ? "Final Result ▶" : "Next Stage ▶";
         btnNextModal.classList.remove("hidden");
         elResultOverlay.classList.remove("hidden");
       }, 650);
@@ -1268,18 +1281,33 @@
     if (next) window.SFX.click();
   });
 
+  function syncTitleBgmBtn() {
+    const running = window.SFX.enabled && window.SFX.isRunning();
+    btnTitleBgm.classList.toggle("playing", running);
+    elTitleBgmLabel.textContent = running ? "MUSIC ON" : "PLAY MUSIC";
+  }
+
   // Unlock & start Title Overture on first tap anywhere on the logo screen (or music button)
   elLogoScreen.addEventListener("pointerdown", (e) => {
     if (e.target === btnTapStart || btnTapStart.contains(e.target)) return;
     window.SFX.setMode("title");
     window.SFX.startBgm();
+    setTimeout(syncTitleBgmBtn, 80);
   });
 
   btnTitleBgm.addEventListener("click", (e) => {
     e.stopPropagation();
-    window.SFX.setMode("title");
-    window.SFX.startBgm();
-    window.SFX.click();
+    if (window.SFX.isRunning() && window.SFX.enabled) {
+      window.SFX.setEnabled(false);
+      syncMuteIcon(false);
+    } else {
+      window.SFX.setEnabled(true);
+      syncMuteIcon(true);
+      window.SFX.setMode("title");
+      window.SFX.startBgm();
+      window.SFX.click();
+    }
+    setTimeout(syncTitleBgmBtn, 80);
   });
 
   btnTapStart.addEventListener("click", () => {
@@ -1314,10 +1342,43 @@
     window.SFX.click();
     loadStage(stageIdx);
   });
+  function showGrandFinaleResult() {
+    const h = currentHero();
+    const { totalScore, totalStars } = getHeroTotals(h.id);
+    const maxStars = window.STOMP_STAGES.length * 3;
+    const clearedCount = Object.keys(getHeroProgress(h.id).scoresMap).length;
+    const rank = totalStars >= maxStars - 3 ? "S" : totalStars >= Math.floor(maxStars * 0.67) ? "A" : totalStars >= Math.floor(maxStars * 0.4) ? "B" : "C";
+
+    elFinaleHeroArt.style.backgroundImage = `url('${h.sprite}')`;
+    elFinaleHeroName.textContent = `${h.name} · ${h.role}`;
+    elFinaleRankBadge.textContent = `RANK ${rank}`;
+    elFinaleTotalScore.textContent = totalScore.toLocaleString();
+    elFinaleBreakdown.innerHTML = `
+      <div class="score-line"><span>Stages Cleared</span><span>${clearedCount} / ${window.STOMP_STAGES.length}</span></div>
+      <div class="score-line"><span>Total Stars</span><span>★ ${totalStars} / ${maxStars}</span></div>
+      <div class="score-line"><span>Hero Rank</span><span>${rank}</span></div>
+    `;
+    elResultOverlay.classList.add("hidden");
+    elFinaleOverlay.classList.remove("hidden");
+  }
+
   btnNextModal.addEventListener("click", () => {
     window.SFX.click();
-    const next = stageIdx + 1 >= window.STOMP_STAGES.length ? 0 : stageIdx + 1;
-    loadStage(next);
+    if (stageIdx + 1 >= window.STOMP_STAGES.length) {
+      showGrandFinaleResult();
+    } else {
+      loadStage(stageIdx + 1);
+    }
+  });
+
+  btnFinaleHeroes.addEventListener("click", () => {
+    window.SFX.startChime();
+    elFinaleOverlay.classList.add("hidden");
+    stageIdx = 0;
+    window.SFX.setMode("select");
+    window.SFX.startBgm();
+    buildHeroSelectScreen();
+    elTitleScreen.classList.remove("hidden");
   });
 
   window.addEventListener("resize", resizeCanvas);
@@ -2024,6 +2085,7 @@
     loadStage(0);
     window.SFX.setMode("title");
     window.SFX.startBgm();
+    setTimeout(syncTitleBgmBtn, 120);
     window.YTWrapper.firstFrameReady();
     requestAnimationFrame(loop);
 
