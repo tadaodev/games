@@ -54,6 +54,12 @@ html, body {
               url("./assets/bg/bg_meadow.webp") center/cover no-repeat;
 }
 
+.title-bgm-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
 .logo-stage {
   width: 100%;
   max-width: 460px;

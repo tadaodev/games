@@ -11,6 +11,37 @@
     C6: 1046.50, D6: 1174.66, E6: 1318.51
   };
 
+  // Dedicated Title / Logo Screen Overture (Majestic Floating Sky Theme in F Major)
+  const TITLE_TRACK = {
+    stepMs: 245,
+    leadWave: "sine",
+    leadGain: 0.22,
+    arpWave: "sine",
+    arpGain: 0.12,
+    bassWave: "triangle",
+    bassGain: 0.18,
+    snareFreq: 4500,
+    snareGain: 0.0,
+    melody: [
+      "C5", null, "F5", "G5",  "A5", null, "G5", "F5",
+      "G5", null, "E5", "C5",  "D5", null, null, null,
+      "C5", null, "F5", "A5",  "C6", null, "Bb5", "A5",
+      "G5", "A5", "G5", "E5",  "F5", null, null, null
+    ],
+    arp: [
+      "F4", "A4", "C5", "F5",  "D4", "F4", "A4", "D5",
+      "C4", "E4", "G4", "C5",  "Bb3", "D4", "F4", "Bb4",
+      "F4", "A4", "C5", "F5",  "Bb3", "D4", "F4", "Bb4",
+      "C4", "E4", "G4", "C5",  "F4", "C5", "A4", "F4"
+    ],
+    bass: [
+      "F3", null, null, "C3",  "D3", null, null, "A3",
+      "C3", null, null, "G3",  "Bb3", null, null, "F3",
+      "F3", null, null, "C3",  "Bb3", null, null, "F3",
+      "C3", null, null, "G3",  "F3", null, "C3", null
+    ]
+  };
+
   // Dedicated Hero Select / Party Prep Theme (Warm Bouncy G Major)
   const SELECT_TRACK = {
     stepMs: 205,
@@ -171,7 +202,7 @@
       this.bgmTimer = null;
       this.stepIdx = 0;
       this.biomeIdx = 0;
-      this.mode = "select"; // "select" | "stage"
+      this.mode = "title"; // "title" | "select" | "stage"
       this.paused = false;
     }
 
@@ -205,11 +236,13 @@
     }
 
     _activeTrack() {
-      return this.mode === "select" ? SELECT_TRACK : BIOME_TRACKS[this.biomeIdx];
+      if (this.mode === "title") return TITLE_TRACK;
+      if (this.mode === "select") return SELECT_TRACK;
+      return BIOME_TRACKS[this.biomeIdx];
     }
 
     setMode(mode) {
-      if (mode !== "select" && mode !== "stage") return;
+      if (mode !== "title" && mode !== "select" && mode !== "stage") return;
       if (this.mode === mode) return;
       this.mode = mode;
       this.stepIdx = 0;
@@ -319,8 +352,8 @@
         osc.stop(now + stepSec * 1.4);
       }
 
-      // 4. Percussion (snare/hi-hat; extra drive on Boss Castle)
-      const hitPerc = (this.mode === "stage" && this.biomeIdx === 3) ? (i % 2 === 1) : (i % 4 === 2);
+      // 4. Percussion (silent on title overture; extra drive on Boss Castle)
+      const hitPerc = this.mode === "title" ? false : (this.mode === "stage" && this.biomeIdx === 3) ? (i % 2 === 1) : (i % 4 === 2);
       if (hitPerc && this.noiseBuffer) {
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;

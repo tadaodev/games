@@ -89,6 +89,7 @@
   const elStatusBadge = document.getElementById("status-badge");
   const elStatusHint = document.getElementById("status-hint");
   const elLogoScreen = document.getElementById("logo-screen");
+  const btnTitleBgm = document.getElementById("btn-title-bgm");
   const btnTapStart = document.getElementById("btn-tap-start");
   const elTitleScreen = document.getElementById("title-screen");
   const elSelectHeroGrid = document.getElementById("select-hero-grid");
@@ -1267,6 +1268,20 @@
     if (next) window.SFX.click();
   });
 
+  // Unlock & start Title Overture on first tap anywhere on the logo screen (or music button)
+  elLogoScreen.addEventListener("pointerdown", (e) => {
+    if (e.target === btnTapStart || btnTapStart.contains(e.target)) return;
+    window.SFX.setMode("title");
+    window.SFX.startBgm();
+  });
+
+  btnTitleBgm.addEventListener("click", (e) => {
+    e.stopPropagation();
+    window.SFX.setMode("title");
+    window.SFX.startBgm();
+    window.SFX.click();
+  });
+
   btnTapStart.addEventListener("click", () => {
     window.SFX.setMode("select");
     window.SFX.click();
@@ -2007,6 +2022,8 @@
 
     buildHeroSelectScreen();
     loadStage(0);
+    window.SFX.setMode("title");
+    window.SFX.startBgm();
     window.YTWrapper.firstFrameReady();
     requestAnimationFrame(loop);
 
