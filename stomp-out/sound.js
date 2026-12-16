@@ -204,6 +204,20 @@
       this.biomeIdx = 0;
       this.mode = "title"; // "title" | "select" | "stage"
       this.paused = false;
+
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", () => this.setPaused(document.hidden));
+      }
+      if (typeof global.addEventListener === "function") {
+        global.addEventListener("pagehide", () => this.setPaused(true));
+        global.addEventListener("beforeunload", () => this.setPaused(true));
+        global.addEventListener("blur", () => {
+          if (typeof document !== "undefined" && document.hidden) this.setPaused(true);
+        });
+        global.addEventListener("pageshow", () => {
+          if (typeof document === "undefined" || !document.hidden) this.setPaused(false);
+        });
+      }
     }
 
     ensureContext() {
@@ -292,8 +306,16 @@
       this.paused = Boolean(isPaused);
       if (this.paused) {
         this.stopBgm();
-      } else if (this.enabled && this.bgmEnabled && this.ctx) {
-        this.startBgm();
+        if (this.ctx && this.ctx.state === "running") {
+          this.ctx.suspend().catch(() => {});
+        }
+      } else if (this.enabled) {
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        if (this.bgmEnabled && this.ctx) {
+          this.startBgm();
+        }
       }
     }
 
@@ -301,8 +323,16 @@
       this.enabled = Boolean(val);
       if (!this.enabled) {
         this.stopBgm();
-      } else if (this.bgmEnabled && this.ctx) {
-        this.startBgm();
+        if (this.ctx && this.ctx.state === "running") {
+          this.ctx.suspend().catch(() => {});
+        }
+      } else {
+        if (!this.paused && this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.paused && this.bgmEnabled && this.ctx) {
+          this.startBgm();
+        }
       }
     }
 
