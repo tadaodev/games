@@ -1033,8 +1033,8 @@
       const parBonus = moves <= st.par ? 500 : 0;
       const unusedSkillBonus = Math.round((skillUses / currentHero().maxUses) * 800);
       const noSkillClear = skillUses === currentHero().maxUses;
-      const pureClearBonus = noSkillClear ? 1500 : 0;
-      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus + pureClearBonus + multiKillBonus;
+      const subTotal = basePts + turnBonus + parBonus + unusedSkillBonus + multiKillBonus;
+      const stageScore = noSkillClear ? Math.round(subTotal * 1.5) : subTotal;
 
       const heroProg = getHeroProgress();
       const isNewBest = !heroProg.scoresMap[st.id] || stageScore > heroProg.scoresMap[st.id];
@@ -1066,7 +1066,7 @@
           ${parBonus > 0 ? `<div class="score-line"><span>★3 Par Bonus</span><span>+${parBonus.toLocaleString()}</span></div>` : ""}
           <div class="score-line"><span>Unused Skill Bonus (x${skillUses})</span><span>+${unusedSkillBonus.toLocaleString()}</span></div>
           ${multiKillBonus > 0 ? `<div class="score-line"><span>Multi-Kill Bonus</span><span>+${multiKillBonus.toLocaleString()}</span></div>` : ""}
-          ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>+${pureClearBonus.toLocaleString()}</span></div>` : ""}
+          ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>×1.5!</span></div>` : ""}
         `;
         elScoreBox.classList.remove("hidden");
         btnNextModal.textContent = isFinalStage ? "Final Result ▶" : "Next Stage ▶";
