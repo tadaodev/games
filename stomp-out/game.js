@@ -23,7 +23,7 @@
       sprite: "./assets/sprites/knight.png",
       color: "#fbbf24",
       skillName: "Spin Slash",
-      skillDesc: "+4 adjacent · 3 DMG · No Pop-up",
+      skillDesc: "3×3 area · 2 DMG · No Pop-up",
       maxUses: 2,
       requiresOnBoard: true,
       mode: "instant_cross3"
@@ -35,7 +35,7 @@
       sprite: "./assets/sprites/ninja.png",
       color: "#ef4444",
       skillName: "Dash Slash",
-      skillDesc: "Tap target · Slice path 2 DMG · No Pop-up",
+      skillDesc: "0-Move Dash · Path 2 DMG · No Pop-up",
       maxUses: 2,
       requiresOnBoard: true,
       mode: "target_line2"
@@ -47,7 +47,7 @@
       sprite: "./assets/sprites/wizard.png",
       color: "#c084fc",
       skillName: "Star Rain",
-      skillDesc: "3 random foes · 2 DMG · No Pop-up",
+      skillDesc: "Top 3 HP foes · 2 DMG · No Pop-up",
       maxUses: 2,
       requiresOnBoard: false,
       mode: "instant_random3"
@@ -156,6 +156,8 @@
   let gameState = "playing";
   let paused = false;
   let hoverTile = null;
+  let isDragging = false;
+  let soraPreviewHalf = null;
   let progressByHero = {}; // { [heroId]: { starsMap: {}, scoresMap: {} } }
 
   function getHeroProgress(hId = currentHero().id) {
@@ -365,7 +367,7 @@
 
     // Fit N x N isometric diamond cleanly with sky headroom for jumps & cliffs below
     const ratio = 0.54;
-    const tw = Math.min((cssW * 0.9) / gridSize, (cssH * 0.62) / (gridSize * ratio));
+    const tw = Math.min((cssW * 0.94) / gridSize, (cssH * 0.62) / (gridSize * ratio));
     const th = tw * ratio;
     const blockH = Math.max(16, th * 0.58);
     const totalIsoH = gridSize * th + blockH;
@@ -404,7 +406,7 @@
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     const dx = x - view.originX;
-    const dy = y - view.originY;
+    const dy = y - view.originY + view.th * 0.16;
     const halfW = view.tw / 2;
     const halfH = view.th / 2;
     const cFloat = (dx / halfW + dy / halfH) / 2;
@@ -489,6 +491,8 @@
     moves = 0;
     skillUses = currentHero().maxUses;
     skillArmed = false;
+    isDragging = false;
+    soraPreviewHalf = null;
     history = [];
     gameState = "playing";
     heroPose = 0;
@@ -533,7 +537,7 @@
     const h = currentHero();
     const { totalScore, totalStars } = getHeroTotals(h.id);
     const maxStars = window.STOMP_STAGES.length * 3;
-    const dmgVal = h.mode === "instant_cross3" ? 3 : h.mode === "instant_all1" ? 1 : 2;
+    const dmgVal = h.mode === "instant_all1" ? 1 : 2;
     elDetailHeroName.textContent = `${h.name} · ${h.role}`;
     elDetailHeroScore.textContent = `BEST: ${totalScore.toLocaleString()} pt · ★${totalStars}/${maxStars}`;
     elDetailSkillTitle.textContent = h.skillName;
@@ -593,9 +597,15 @@
 
     if (hero.mode === "instant_cross3") {
       heroTile = { r: 1, c: 1 };
-      targetTiles = [{ r: 0, c: 1 }, { r: 2, c: 1 }, { r: 1, c: 0 }, { r: 1, c: 2 }];
-      slimes = targetTiles.map((p) => ({ ...p, frame: 2 })); // HP3 Kings!
-      dmgText = "-3";
+      targetTiles = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          targetTiles.push({ r: 1 + dr, c: 1 + dc });
+        }
+      }
+      slimes = targetTiles.map((p) => ({ ...p, frame: 1 })); // HP2 Helmets!
+      dmgText = "-2";
     } else if (hero.mode === "target_line2") {
       heroTile = { r: 2, c: 0 };
       targetTiles = [{ r: 1, c: 1 }, { r: 0, c: 2 }];
@@ -831,7 +841,7 @@
       elStatusHint.textContent = st.hint;
     } else {
       elStatusBadge.className = "ribbon-badge atk1";
-      elStatusBadge.textContent = "STOMP: 1 DMG (+)";
+      elStatusBadge.textContent = "STOMP: 1 DMG · POP-UP!";
       elStatusHint.textContent = st.hint;
     }
   }
@@ -912,10 +922,10 @@
       const remainingMoves = Math.max(0, st.maxMoves - moves);
       const turnBonus = remainingMoves * 300;
       const parBonus = moves <= st.par ? 500 : 0;
-      const unusedSkillBonus = skillUses * 400;
+      const unusedSkillBonus = Math.round((skillUses / currentHero().maxUses) * 800);
       const noSkillClear = skillUses === currentHero().maxUses;
-      const subTotal = basePts + turnBonus + parBonus + unusedSkillBonus;
-      const stageScore = noSkillClear ? subTotal * 2 : subTotal;
+      const pureClearBonus = noSkillClear ? 1500 : 0;
+      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus + pureClearBonus;
 
       const heroProg = getHeroProgress();
       const isNewBest = !heroProg.scoresMap[st.id] || stageScore > heroProg.scoresMap[st.id];
@@ -926,9 +936,9 @@
         heroProg.scoresMap[st.id] = stageScore;
       }
       window.YTWrapper.saveProgress(SAVE_KEY, { progressByHero });
-      // Send highest single-hero total score to YouTube Playables global leaderboard
-      const bestHeroTotal = Math.max(...HEROES.map((h) => getHeroTotals(h.id).totalScore));
-      window.YTWrapper.sendScore(bestHeroTotal);
+      // Send combined 5-hero total score to YouTube Playables global leaderboard
+      const combinedTotal = HEROES.reduce((sum, h) => sum + getHeroTotals(h.id).totalScore, 0);
+      window.YTWrapper.sendScore(combinedTotal);
 
       // Victory confetti
       spawnParticles(view.w * 0.3, view.h * 0.3, "#fde047", 18, 190);
@@ -946,7 +956,7 @@
           <div class="score-line"><span>Moves Saved (${remainingMoves} left)</span><span>+${turnBonus.toLocaleString()}</span></div>
           ${parBonus > 0 ? `<div class="score-line"><span>★3 Par Bonus</span><span>+${parBonus.toLocaleString()}</span></div>` : ""}
           <div class="score-line"><span>Unused Skill Bonus (x${skillUses})</span><span>+${unusedSkillBonus.toLocaleString()}</span></div>
-          ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>×2.0!</span></div>` : ""}
+          ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>+${pureClearBonus.toLocaleString()}</span></div>` : ""}
         `;
         elScoreBox.classList.remove("hidden");
         btnNextModal.textContent = isFinalStage ? "Final Result ▶" : "Next Stage ▶";
@@ -1050,7 +1060,6 @@
     const h = currentHero();
     skillArmed = false;
     skillUses--;
-    moves++;
     const startTile = { ...heroPos };
     const startPos = tileCenter(startTile.r, startTile.c);
     const endPos = tileCenter(targetR, targetC);
@@ -1099,14 +1108,23 @@
     moves++;
 
     if (h.mode === "instant_cross3") {
-      // Popo: Golden 360° Spin Slash + Cross light blades!
+      // Popo: Golden 360° Spin Slash — 3x3 area for 2 DMG!
       runSkillAnimation(h.mode, () => {
         const pos = tileCenter(heroPos.r, heroPos.c);
         triggerShake(10, 0.28);
         triggerFlash("#fef08a", 0.4);
-        shockwaves.push({ x: pos.x, y: pos.y, r: 10, maxR: view.tw * 1.6, color: "#fde047", life: 0.42, maxLife: 0.42 });
-        shockwaves.push({ x: pos.x, y: pos.y, r: 4, maxR: view.tw * 1.15, color: "#ffffff", life: 0.32, maxLife: 0.32 });
-        const tiles = getCrossTiles(heroPos.r, heroPos.c);
+        shockwaves.push({ x: pos.x, y: pos.y, r: 10, maxR: view.tw * 1.85, color: "#fde047", life: 0.42, maxLife: 0.42 });
+        shockwaves.push({ x: pos.x, y: pos.y, r: 4, maxR: view.tw * 1.35, color: "#ffffff", life: 0.32, maxLife: 0.32 });
+        const tiles = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = heroPos.r + dr;
+            const nc = heroPos.c + dc;
+            if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize) {
+              tiles.push({ r: nr, c: nc });
+            }
+          }
+        }
         for (const t of tiles) {
           const tp = tileCenter(t.r, t.c);
           slashBlades.push({
@@ -1115,11 +1133,11 @@
             color: "#fde047", glow: "#f97316",
             life: 0.38, maxLife: 0.38
           });
-          applyDamageToTile(t.r, t.c, 3, false);
+          applyDamageToTile(t.r, t.c, 2, false);
         }
       });
     } else if (h.mode === "instant_random3") {
-      // Luna: Magic Circle + Diagonal Shooting Star Meteors!
+      // Luna: Magic Circle + Deterministic Top-3 HP Shooting Star Meteors!
       const pos = heroPos ? tileCenter(heroPos.r, heroPos.c) : { x: view.w / 2, y: view.h * 0.42 };
       magicCircle = { x: pos.x, y: pos.y, r: view.tw * 0.72, color: "#c084fc", life: 0.65, maxLife: 0.65 };
 
@@ -1127,13 +1145,10 @@
         const foes = [];
         for (let r = 0; r < gridSize; r++) {
           for (let c = 0; c < gridSize; c++) {
-            if (grid[r][c].hp > 0) foes.push({ r, c });
+            if (grid[r][c].hp > 0) foes.push({ r, c, hp: grid[r][c].hp });
           }
         }
-        for (let i = foes.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [foes[i], foes[j]] = [foes[j], foes[i]];
-        }
+        foes.sort((a, b) => (b.hp - a.hp) || (a.r - b.r) || (a.c - b.c));
         const picked = foes.slice(0, 3);
         triggerShake(8, 0.25);
         triggerFlash("#e9d5ff", 0.35);
@@ -1196,9 +1211,9 @@
     }
   }
 
-  // Input Handlers
+  // Input Handlers (Press-and-drag aim preview; release on tile to execute, drag off to cancel)
   canvas.addEventListener("pointermove", (e) => {
-    if (gameState !== "playing") return;
+    if (gameState !== "playing" || paused) return;
     const tile = screenToTile(e.clientX, e.clientY);
     const changed =
       (tile && !hoverTile) ||
@@ -1217,13 +1232,36 @@
 
   canvas.addEventListener("pointerdown", (e) => {
     if (gameState !== "playing" || paused) return;
+    isDragging = true;
+    hoverTile = screenToTile(e.clientX, e.clientY);
+    updateUI();
+  });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (gameState !== "playing" || paused) {
+      hoverTile = null;
+      return;
+    }
     const tile = screenToTile(e.clientX, e.clientY);
-    if (!tile) return;
+    hoverTile = null;
+    if (!tile) {
+      updateUI();
+      return;
+    }
     if (skillArmed) {
       executeDashSlash(tile.r, tile.c);
     } else {
       executeJumpStomp(tile.r, tile.c);
     }
+  });
+
+  window.addEventListener("pointercancel", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    hoverTile = null;
+    updateUI();
   });
 
   btnSkill.addEventListener("click", () => {
@@ -1235,22 +1273,36 @@
       skillArmed = !skillArmed;
       updateUI();
     } else if (h.mode === "pick_half2") {
+      soraPreviewHalf = null;
       elHalfPicker.classList.remove("hidden");
     } else {
       triggerInstantSkill();
     }
   });
 
+  btnHalfTop.addEventListener("pointerenter", () => { soraPreviewHalf = "top"; });
+  btnHalfTop.addEventListener("focus", () => { soraPreviewHalf = "top"; });
+  btnHalfTop.addEventListener("pointerleave", () => { if (soraPreviewHalf === "top") soraPreviewHalf = null; });
+  btnHalfTop.addEventListener("blur", () => { if (soraPreviewHalf === "top") soraPreviewHalf = null; });
+
+  btnHalfBottom.addEventListener("pointerenter", () => { soraPreviewHalf = "bottom"; });
+  btnHalfBottom.addEventListener("focus", () => { soraPreviewHalf = "bottom"; });
+  btnHalfBottom.addEventListener("pointerleave", () => { if (soraPreviewHalf === "bottom") soraPreviewHalf = null; });
+  btnHalfBottom.addEventListener("blur", () => { if (soraPreviewHalf === "bottom") soraPreviewHalf = null; });
+
   btnHalfTop.addEventListener("click", () => {
+    soraPreviewHalf = null;
     elHalfPicker.classList.add("hidden");
     triggerInstantSkill("top");
   });
   btnHalfBottom.addEventListener("click", () => {
+    soraPreviewHalf = null;
     elHalfPicker.classList.add("hidden");
     triggerInstantSkill("bottom");
   });
   btnHalfCancel.addEventListener("click", () => {
     window.SFX.click();
+    soraPreviewHalf = null;
     elHalfPicker.classList.add("hidden");
   });
 
@@ -1263,6 +1315,9 @@
     moves = prev.moves;
     skillUses = prev.skillUses;
     skillArmed = false;
+    isDragging = false;
+    soraPreviewHalf = null;
+    elHalfPicker.classList.add("hidden");
     gameState = "playing";
     heroPose = 0;
     elResultOverlay.classList.add("hidden");
@@ -1405,7 +1460,7 @@
     ctx.restore();
   }
 
-  function drawIsoTile(r, c, isHeroHere, isPreview, previewIsSkill) {
+  function drawIsoTile(r, c, isHeroHere, isPreview, previewIsSkill, isSoraPreview = false) {
     const b = currentBiome();
     const { x, y } = tileCenter(r, c);
     const hw = view.tw / 2;
@@ -1455,6 +1510,21 @@
       ctx.stroke();
     }
 
+    // Sora half-board live preview highlight (cyan-gold)
+    if (isSoraPreview) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - hh + 2);
+      ctx.lineTo(x + hw - 2, y);
+      ctx.lineTo(x, y + hh - 2);
+      ctx.lineTo(x - hw + 2, y);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.48)";
+      ctx.fill();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+
     // Hover / target preview highlight
     if (isPreview) {
       const isFirstDrop = !heroPos;
@@ -1470,7 +1540,7 @@
         : isFirstDrop
         ? "rgba(56, 189, 248, 0.42)"
         : willPop
-        ? "rgba(254, 240, 138, 0.34)"
+        ? "rgba(74, 222, 128, 0.34)"
         : "rgba(251, 191, 36, 0.44)";
       ctx.fill();
       ctx.strokeStyle = previewIsSkill
@@ -1478,10 +1548,40 @@
         : isFirstDrop
         ? "#e0f2fe"
         : willPop
-        ? "#fef08a"
+        ? "#86efac"
         : "#fde047";
       ctx.lineWidth = 2.5;
       ctx.stroke();
+
+      // Zero-text translucent green ghost slime silhouette with "+" on willPop tiles
+      if (willPop) {
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        const gx = x;
+        const gy = y - view.th * 0.14;
+        const gr = view.tw * 0.17;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, Math.PI, 0);
+        ctx.quadraticCurveTo(gx + gr, gy + gr * 0.65, gx, gy + gr * 0.65);
+        ctx.quadraticCurveTo(gx - gr, gy + gr * 0.65, gx - gr, gy);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(74, 222, 128, 0.58)";
+        ctx.fill();
+        ctx.strokeStyle = "#dcfce7";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        const pSz = gr * 0.44;
+        ctx.beginPath();
+        ctx.moveTo(gx - pSz, gy + gr * 0.05);
+        ctx.lineTo(gx + pSz, gy + gr * 0.05);
+        ctx.moveTo(gx, gy + gr * 0.05 - pSz);
+        ctx.lineTo(gx, gy + gr * 0.05 + pSz);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -1676,9 +1776,19 @@
       ctx.translate((Math.random() - 0.5) * 2 * shakeMag, (Math.random() - 0.5) * 2 * shakeMag);
     }
 
-    // Hover preview set
+    // Hover preview set & Sora half-board preview set
     const previewSet = new Set();
+    const soraPreviewSet = new Set();
     let previewIsSkill = false;
+    if (gameState === "playing" && !elHalfPicker.classList.contains("hidden") && soraPreviewHalf) {
+      const startRow = soraPreviewHalf === "top" ? 0 : Math.floor(gridSize / 2);
+      const endRow = soraPreviewHalf === "top" ? Math.ceil(gridSize / 2) : gridSize;
+      for (let r = startRow; r < endRow; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          soraPreviewSet.add(`${r},${c}`);
+        }
+      }
+    }
     if (gameState === "playing" && hoverTile) {
       if (skillArmed && heroPos) {
         previewIsSkill = true;
@@ -1696,7 +1806,8 @@
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
         const isHeroHere = heroPos && heroPos.r === r && heroPos.c === c;
-        drawIsoTile(r, c, isHeroHere, previewSet.has(`${r},${c}`), previewIsSkill);
+        const key = `${r},${c}`;
+        drawIsoTile(r, c, isHeroHere, previewSet.has(key), previewIsSkill, soraPreviewSet.has(key));
       }
     }
 
@@ -1775,7 +1886,7 @@
     // 2. Draw Slimes + Standing Hero in Painter's Depth Order (back-to-front)
     const slimeImg = images["slimes"];
     const heroImg = images[currentHero().id];
-    const slimeSize = view.tw * 0.72;
+    const slimeSize = gridSize >= 5 ? view.tw * 0.64 : view.tw * 0.72;
     const heroSize = view.tw * 0.88;
 
     for (let r = 0; r < gridSize; r++) {
@@ -1820,11 +1931,11 @@
             (popScale * hitSquash) * squashY
           );
 
-          // Crisp HP pips above slime
+          // Crisp HP pips at slime front base so pips never overlap back-row sprites
           const pipR = Math.max(4, view.tw * 0.055);
           const spacing = pipR * 2.4;
           const startX = pos.x - ((cell.hp - 1) * spacing) / 2;
-          const pipY = pos.y - slimeSize * 0.68 - hopH;
+          const pipY = pos.y + view.th * 0.18 - hopH * 0.5;
           for (let i = 0; i < cell.hp; i++) {
             ctx.beginPath();
             ctx.arc(startX + i * spacing, pipY, pipR, 0, Math.PI * 2);
@@ -1862,6 +1973,37 @@
       ctx.globalAlpha = ratio;
       const frame = d.maxHp === 3 ? 5 : d.maxHp === 2 ? 4 : 3;
       drawSpriteCell(slimeImg, frame, pos.x, pos.y - 6, slimeSize, 1.35, 0.45 * ratio + 0.15);
+      ctx.restore();
+    }
+
+    // Kage Dash Slash Preview Line Above Sprites
+    if (gameState === "playing" && skillArmed && heroPos && hoverTile) {
+      const sp = tileCenter(heroPos.r, heroPos.c);
+      const ep = tileCenter(hoverTile.r, hoverTile.c);
+      const lift = view.th * 0.24;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.68)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y - lift);
+      ctx.lineTo(ep.x, ep.y - lift);
+      ctx.stroke();
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y - lift);
+      ctx.lineTo(ep.x, ep.y - lift);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const pulse = 1 + Math.sin(time * 8) * 0.12;
+      const rr = view.tw * 0.22 * pulse;
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y - lift, rr, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 

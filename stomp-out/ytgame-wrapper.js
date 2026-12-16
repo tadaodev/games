@@ -16,13 +16,15 @@
       if (hasSDK()) {
         try {
           if (global.ytgame.system) {
-            if (typeof global.ytgame.system.isAudioEnabled === "function" && onAudioChange) {
-              onAudioChange(Boolean(global.ytgame.system.isAudioEnabled()));
-            }
-            if (typeof global.ytgame.system.onAudioEnabledChange === "function" && onAudioChange) {
-              global.ytgame.system.onAudioEnabledChange((isEnabled) => {
-                onAudioChange(Boolean(isEnabled));
-              });
+            if (this.inPlayables) {
+              if (typeof global.ytgame.system.isAudioEnabled === "function" && onAudioChange) {
+                onAudioChange(Boolean(global.ytgame.system.isAudioEnabled()));
+              }
+              if (typeof global.ytgame.system.onAudioEnabledChange === "function" && onAudioChange) {
+                global.ytgame.system.onAudioEnabledChange((isEnabled) => {
+                  onAudioChange(Boolean(isEnabled));
+                });
+              }
             }
             if (typeof global.ytgame.system.onPause === "function" && onPause) {
               global.ytgame.system.onPause(() => onPause());

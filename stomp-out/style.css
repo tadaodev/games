@@ -408,6 +408,7 @@ html, body {
 
 .hud-right {
   flex-shrink: 0;
+  gap: 8px;
 }
 
 .stage-crest {
@@ -557,9 +558,12 @@ html, body {
   font-weight: 700;
   color: #fef3c7;
   text-align: right;
+  white-space: normal;
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 /* Board Canvas Area */
@@ -598,12 +602,12 @@ html, body {
 
 @media (max-width: 420px) {
   .rpg-icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
   .rpg-icon-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
   }
   .stage-sub {
     font-size: 0.76rem;
@@ -859,6 +863,11 @@ html, body {
   gap: 10px;
 }
 
+.modal-actions .rpg-btn,
+#btn-next-modal {
+  white-space: nowrap;
+}
+
 .score-box {
   background: rgba(146, 64, 14, 0.1);
   border: 1.5px solid #d97706;
@@ -962,6 +971,41 @@ html, body {
   font-size: 0.64rem;
   font-weight: 900;
   vertical-align: middle;
+}
+
+.half-picker-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 6px 8px;
+  border-radius: 16px;
+  border: 2px solid #fde047;
+  background: linear-gradient(180deg, rgba(92, 56, 32, 0.96) 0%, rgba(59, 35, 20, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 179, 0.3),
+    0 4px 0 #231208,
+    0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.half-chip {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.half-cancel {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  font-weight: 900;
+  font-size: 0.9rem;
 }
 
 .half-picker-btns {

@@ -6,7 +6,7 @@
   <title>Stomp Out! — tocoon</title>
   <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <link rel="stylesheet" href="./style.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -133,17 +133,11 @@
       </div>
       <canvas id="game-canvas" width="600" height="520"></canvas>
 
-      <!-- Sora Half-Board Choice Modal -->
-      <div id="half-picker" class="overlay hidden">
-        <div class="rpg-modal">
-          <div class="modal-ribbon">SKY BEAM · 2 DMG</div>
-          <p class="modal-sub">Choose which half of the island to blast<br/>(Enemies take 2 DMG · No Pop-up)</p>
-          <div class="half-picker-btns">
-            <button id="btn-half-top" class="rpg-btn blue">▲ TOP HALF</button>
-            <button id="btn-half-bottom" class="rpg-btn blue">▼ BOTTOM HALF</button>
-          </div>
-          <button id="btn-half-cancel" class="rpg-btn ghost">Cancel</button>
-        </div>
+      <!-- Sora Half-Board Non-Blocking Floating Bar -->
+      <div id="half-picker" class="half-picker-bar hidden">
+        <button id="btn-half-top" class="rpg-btn blue half-chip">▲ UPPER-RIGHT</button>
+        <button id="btn-half-bottom" class="rpg-btn blue half-chip">▼ LOWER-LEFT</button>
+        <button id="btn-half-cancel" class="rpg-icon-btn small half-cancel" aria-label="Cancel">✕</button>
       </div>
 
       <!-- Result Overlay (Victory / Defeat) -->
@@ -222,9 +216,9 @@
     </footer>
   </div>
 
-  <script src="./ytgame-wrapper.js?v=7"></script>
-  <script src="./sound.js?v=7"></script>
-  <script src="./stages.js?v=7"></script>
-  <script src="./game.js?v=7"></script>
+  <script src="./ytgame-wrapper.js?v=8"></script>
+  <script src="./sound.js?v=8"></script>
+  <script src="./stages.js?v=8"></script>
+  <script src="./game.js?v=8"></script>
 </body>
 </html>

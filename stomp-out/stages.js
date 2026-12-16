@@ -13,7 +13,7 @@
     {
       id: 1,
       name: "Sky Dive!",
-      hint: "Move 1: Sky-Dive hits + for 1 DMG with NO pop-up!",
+      hint: "Sky-Dive hits + for 1 DMG (no pop-up)!",
       par: 1,
       maxMoves: 21,
       grid: [
@@ -25,7 +25,7 @@
     {
       id: 2,
       name: "First Hop",
-      hint: "Move 1 never pops up slimes — aim at an edge!",
+      hint: "Move 1 never pops up — aim an edge!",
       par: 2,
       maxMoves: 22,
       grid: [
@@ -37,7 +37,7 @@
     {
       id: 3,
       name: "Helmet Duo",
-      hint: "Blue Helmet Slimes have HP 2 — overlap two stomps!",
+      hint: "Blue Slimes have HP 2 — overlap hits!",
       par: 2,
       maxMoves: 22,
       grid: [
@@ -49,7 +49,7 @@
     {
       id: 4,
       name: "Royal Meadow",
-      hint: "Red King Slimes have HP 3 — overlap crosses or use Skills!",
+      hint: "Red Kings have HP 3 — overlap or Skill!",
       par: 3,
       maxMoves: 23,
       grid: [
@@ -62,7 +62,7 @@
     {
       id: 5,
       name: "Diagonal Step",
-      hint: "Unused Skills grant +400 bonus score each!",
+      hint: "Save Skills for a No-Skill Bonus!",
       par: 3,
       maxMoves: 23,
       grid: [
@@ -75,7 +75,7 @@
     {
       id: 6,
       name: "Twin Kings",
-      hint: "Skills NEVER pop up slimes on empty tiles!",
+      hint: "Skills NEVER pop up new slimes!",
       par: 4,
       maxMoves: 24,
       grid: [
@@ -88,7 +88,7 @@
     {
       id: 7,
       name: "Crown Square",
-      hint: "Four King Slimes guard the center — overlap carefully!",
+      hint: "4 Kings in center — overlap crosses!",
       par: 4,
       maxMoves: 24,
       grid: [
@@ -100,21 +100,8 @@
     },
     {
       id: 8,
-      name: "Slime Fortress",
-      hint: "Use your Sky-Dive wisely on the corners!",
-      par: 5,
-      maxMoves: 25,
-      grid: [
-        [0, 3, 1, 1],
-        [3, 1, 3, 0],
-        [1, 3, 1, 1],
-        [1, 0, 1, 0]
-      ]
-    },
-    {
-      id: 9,
       name: "Grand Bridge",
-      hint: "5x5 Island! March straight down the center spine.",
+      hint: "5x5 Island! March down the center.",
       par: 4,
       maxMoves: 24,
       grid: [
@@ -126,9 +113,22 @@
       ]
     },
     {
+      id: 9,
+      name: "Slime Fortress",
+      hint: "Aim your Sky-Dive at the corners!",
+      par: 5,
+      maxMoves: 25,
+      grid: [
+        [0, 3, 1, 1],
+        [3, 1, 3, 0],
+        [1, 3, 1, 1],
+        [1, 0, 1, 0]
+      ]
+    },
+    {
       id: 10,
       name: "Royal Guard",
-      hint: "Switch Heroes anytime to match your strategy!",
+      hint: "Switch Heroes anytime to fit the board!",
       par: 5,
       maxMoves: 25,
       grid: [
@@ -142,7 +142,7 @@
     {
       id: 11,
       name: "Crossfire",
-      hint: "Find the 5-move overlap or sweep with Skills!",
+      hint: "Find the 5-move overlap or use Skills!",
       par: 5,
       maxMoves: 25,
       grid: [
@@ -156,7 +156,7 @@
     {
       id: 12,
       name: "Slime Castle",
-      hint: "Final Stage! Can you clear in 6 moves with 0 Skills?",
+      hint: "Final Stage! Beat Par 6 for 3 Stars!",
       par: 6,
       maxMoves: 26,
       grid: [
