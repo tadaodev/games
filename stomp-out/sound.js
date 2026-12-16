@@ -446,9 +446,22 @@
       this.playTone({ type: "triangle", freq: 480, endFreq: 760, duration: 0.08, gain: 0.09, delay: 0.07 });
     }
 
-    defeatSlime() {
-      this.playTone({ type: "triangle", freq: 540, endFreq: 1080, duration: 0.12, gain: 0.14, delay: 0.02 });
-      this.playTone({ type: "sine", freq: 810, endFreq: 1320, duration: 0.1, gain: 0.1, delay: 0.06 });
+    defeatSlime(comboIndex = 0) {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+      const idx = Math.max(0, Math.min(scale.length - 1, Math.floor(comboIndex || 0)));
+      const baseFreq = scale[idx];
+      const delay = idx * 0.055;
+      this.playTone({ type: "triangle", freq: baseFreq, endFreq: baseFreq * 1.5, duration: 0.13, gain: 0.14, delay: delay + 0.01 });
+      this.playTone({ type: "sine", freq: baseFreq * 1.5, endFreq: baseFreq * 2.0, duration: 0.11, gain: 0.1, delay: delay + 0.045 });
+    }
+
+    bombExplode() {
+      // Punchy deep boom + crackling noise burst + bright chain-sparkle
+      this.playTone({ type: "sine", freq: 150, endFreq: 30, duration: 0.34, gain: 0.34 });
+      this.playTone({ type: "sawtooth", freq: 115, endFreq: 34, duration: 0.24, gain: 0.18, delay: 0.02 });
+      this.playNoise({ duration: 0.28, gain: 0.28, freq: 620, filterType: "lowpass" });
+      this.playNoise({ duration: 0.16, gain: 0.16, freq: 2400, filterType: "bandpass", delay: 0.04 });
+      this.playTone({ type: "triangle", freq: 987.77, endFreq: 1567.98, duration: 0.12, gain: 0.1, delay: 0.06 });
     }
 
     skill(mode = "default") {

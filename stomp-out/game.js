@@ -151,6 +151,7 @@
   let heroPos = null;
   let moves = 0;
   let skillUses = 0;
+  let multiKillBonus = 0;
   let skillArmed = false;
   let history = [];
   let gameState = "playing";
@@ -158,6 +159,7 @@
   let hoverTile = null;
   let isDragging = false;
   let soraPreviewHalf = null;
+  let actionCtx = null;
   let progressByHero = {}; // { [heroId]: { starsMap: {}, scoresMap: {} } }
 
   function getHeroProgress(hId = currentHero().id) {
@@ -177,6 +179,7 @@
   // Animation & Rich VFX
   let time = 0;
   let lastTs = 0;
+  let hitStopTimer = 0;
   let shakeTimer = 0;
   let shakeMag = 0;
   let screenFlash = 0;
@@ -343,7 +346,14 @@
   }
 
   function cloneGrid(g) {
-    return g.map((row) => row.map((c) => ({ hp: c.hp, maxHp: c.maxHp, popAnim: 0, hitAnim: 0 })));
+    return g.map((row) => row.map((c) => ({
+      hp: c.hp,
+      maxHp: c.maxHp,
+      isBomb: !!c.isBomb,
+      isSafe: !!c.isSafe,
+      popAnim: 0,
+      hitAnim: 0
+    })));
   }
 
   function currentStage() {
@@ -471,7 +481,8 @@
       grid: cloneGrid(grid),
       heroPos: heroPos ? { ...heroPos } : null,
       moves,
-      skillUses
+      skillUses,
+      multiKillBonus
     });
   }
 
@@ -484,12 +495,27 @@
     }
     const st = currentStage();
     gridSize = st.grid.length;
-    grid = st.grid.map((row) =>
-      row.map((hp) => ({ hp, maxHp: hp, popAnim: hp > 0 ? 1 : 0, hitAnim: 0 }))
+    const safeSet = new Set((st.safeTiles || []).map(([sr, sc]) => `${sr},${sc}`));
+    grid = st.grid.map((row, r) =>
+      row.map((val, c) => {
+        const isBomb = val === 4;
+        const hp = isBomb ? 1 : val;
+        return {
+          hp,
+          maxHp: hp,
+          isBomb,
+          isSafe: safeSet.has(`${r},${c}`),
+          popAnim: hp > 0 ? 1 : 0,
+          hitAnim: 0
+        };
+      })
     );
     heroPos = null;
     moves = 0;
     skillUses = currentHero().maxUses;
+    multiKillBonus = 0;
+    hitStopTimer = 0;
+    actionCtx = null;
     skillArmed = false;
     isDragging = false;
     soraPreviewHalf = null;
@@ -862,8 +888,8 @@
     }
   }
 
-  function addFloatText(x, y, text, color = "#fff") {
-    floatTexts.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  function addFloatText(x, y, text, color = "#fff", big = false) {
+    floatTexts.push({ x, y, text, color, life: big ? 1.05 : 0.85, maxLife: big ? 1.05 : 0.85, big });
   }
 
   function triggerShake(mag = 7, dur = 0.22) {
@@ -886,24 +912,107 @@
     };
   }
 
+  function beginActionEffect() {
+    actionCtx = { kills: 0, kingKilled: false, bombQueue: [], bombsExploded: 0 };
+  }
+
+  function finishActionEffect(centerPos) {
+    if (!actionCtx) return;
+    while (actionCtx.bombQueue.length > 0) {
+      const { r: br, c: bc } = actionCtx.bombQueue.shift();
+      actionCtx.bombsExploded++;
+      if (window.SFX.bombExplode) window.SFX.bombExplode();
+      const bPos = tileCenter(br, bc);
+      triggerShake(12, 0.3);
+      triggerFlash("#fed7aa", 0.42);
+      shockwaves.push({
+        x: bPos.x,
+        y: bPos.y,
+        r: view.tw * 0.16,
+        maxR: view.tw * 1.9,
+        color: "#fb923c",
+        life: 0.44,
+        maxLife: 0.44
+      });
+      spawnParticles(bPos.x, bPos.y - 10, "#fb923c", 22, 220);
+      spawnParticles(bPos.x, bPos.y - 10, "#fde047", 14, 170);
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = br + dr;
+          const nc = bc + dc;
+          if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize && grid[nr][nc].hp > 0) {
+            applyDamageToTile(nr, nc, 1, false);
+          }
+        }
+      }
+    }
+
+    if (actionCtx.kills >= 2 || actionCtx.bombsExploded > 0 || actionCtx.kingKilled) {
+      hitStopTimer = 0.045;
+    }
+
+    if (actionCtx.kills >= 2) {
+      multiKillBonus += (actionCtx.kills - 1) * 100;
+    }
+
+    let callout = null;
+    let calloutColor = "#fde047";
+    if (actionCtx.bombsExploded >= 2) {
+      callout = "CHAIN BOOM!";
+      calloutColor = "#fb923c";
+    } else if (actionCtx.kills >= 4) {
+      callout = "MEGA STOMP!";
+      calloutColor = "#fde047";
+    } else if (actionCtx.kills === 3) {
+      callout = "TRIPLE!";
+      calloutColor = "#38bdf8";
+    } else if (actionCtx.kills === 2) {
+      callout = "DOUBLE!";
+      calloutColor = "#4ade80";
+    } else if (actionCtx.bombsExploded === 1) {
+      callout = "BOOM!";
+      calloutColor = "#fb923c";
+    }
+
+    if (callout && centerPos) {
+      addFloatText(centerPos.x, centerPos.y - view.th * 1.05, callout, calloutColor, true);
+    }
+
+    actionCtx = null;
+  }
+
   function applyDamageToTile(r, c, dmg, allowPopUp) {
     const cell = grid[r][c];
     const pos = tileCenter(r, c);
     if (cell.hp > 0) {
       const prevMax = cell.maxHp;
+      const wasBomb = cell.isBomb;
       cell.hp = Math.max(0, cell.hp - dmg);
       cell.hitAnim = 1;
       addFloatText(pos.x, pos.y - view.th * 0.65, `-${dmg}`, dmg >= 2 ? "#fde047" : "#fff");
       if (cell.hp === 0) {
-        dyingSlimes.push({ r, c, maxHp: prevMax, life: 0.3, maxLife: 0.3 });
-        spawnParticles(pos.x, pos.y - 10, prevMax === 3 ? "#ef4444" : prevMax === 2 ? "#38bdf8" : "#4ade80", 16, 175);
-        window.SFX.defeatSlime();
+        cell.isBomb = false;
+        dyingSlimes.push({ r, c, maxHp: prevMax, isBomb: wasBomb, life: 0.3, maxLife: 0.3 });
+        spawnParticles(
+          pos.x,
+          pos.y - 10,
+          wasBomb ? "#fb923c" : prevMax === 3 ? "#ef4444" : prevMax === 2 ? "#38bdf8" : "#4ade80",
+          16,
+          175
+        );
+        const killIdx = actionCtx ? actionCtx.kills++ : 0;
+        if (actionCtx && prevMax === 3) actionCtx.kingKilled = true;
+        window.SFX.defeatSlime(killIdx);
+        if (wasBomb && actionCtx) {
+          actionCtx.bombQueue.push({ r, c });
+        }
       } else {
         spawnParticles(pos.x, pos.y - 10, "#fde047", 9, 130);
       }
-    } else if (allowPopUp) {
+    } else if (allowPopUp && !cell.isSafe) {
       cell.hp = 1;
       cell.maxHp = 1;
+      cell.isBomb = false;
       cell.popAnim = 1;
       addFloatText(pos.x, pos.y - view.th * 0.5, "POP!", "#86efac");
       spawnParticles(pos.x, pos.y - 6, "#86efac", 9, 110);
@@ -925,7 +1034,7 @@
       const unusedSkillBonus = Math.round((skillUses / currentHero().maxUses) * 800);
       const noSkillClear = skillUses === currentHero().maxUses;
       const pureClearBonus = noSkillClear ? 1500 : 0;
-      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus + pureClearBonus;
+      const stageScore = basePts + turnBonus + parBonus + unusedSkillBonus + pureClearBonus + multiKillBonus;
 
       const heroProg = getHeroProgress();
       const isNewBest = !heroProg.scoresMap[st.id] || stageScore > heroProg.scoresMap[st.id];
@@ -956,6 +1065,7 @@
           <div class="score-line"><span>Moves Saved (${remainingMoves} left)</span><span>+${turnBonus.toLocaleString()}</span></div>
           ${parBonus > 0 ? `<div class="score-line"><span>★3 Par Bonus</span><span>+${parBonus.toLocaleString()}</span></div>` : ""}
           <div class="score-line"><span>Unused Skill Bonus (x${skillUses})</span><span>+${unusedSkillBonus.toLocaleString()}</span></div>
+          ${multiKillBonus > 0 ? `<div class="score-line"><span>Multi-Kill Bonus</span><span>+${multiKillBonus.toLocaleString()}</span></div>` : ""}
           ${noSkillClear ? `<div class="score-line bonus-x2"><span>NO-SKILL CLEAR BONUS</span><span>+${pureClearBonus.toLocaleString()}</span></div>` : ""}
         `;
         elScoreBox.classList.remove("hidden");
@@ -1024,9 +1134,11 @@
         });
 
         const affected = getCrossTiles(targetR, targetC);
+        beginActionEffect();
         for (const tile of affected) {
           applyDamageToTile(tile.r, tile.c, atk, !isFirstDrop);
         }
+        finishActionEffect(endPos);
         checkEndState();
       }
     };
@@ -1090,11 +1202,13 @@
           life: 0.42,
           maxLife: 0.42
         });
+        beginActionEffect();
         for (const t of lineTiles) {
           const p = tileCenter(t.r, t.c);
           spawnParticles(p.x, p.y - 12, "#f87171", 12, 160);
           applyDamageToTile(t.r, t.c, 2, false);
         }
+        finishActionEffect(endPos);
         checkEndState();
       }
     };
@@ -1125,6 +1239,7 @@
             }
           }
         }
+        beginActionEffect();
         for (const t of tiles) {
           const tp = tileCenter(t.r, t.c);
           slashBlades.push({
@@ -1135,6 +1250,7 @@
           });
           applyDamageToTile(t.r, t.c, 2, false);
         }
+        finishActionEffect(pos);
       });
     } else if (h.mode === "instant_random3") {
       // Luna: Magic Circle + Deterministic Top-3 HP Shooting Star Meteors!
@@ -1152,6 +1268,7 @@
         const picked = foes.slice(0, 3);
         triggerShake(8, 0.25);
         triggerFlash("#e9d5ff", 0.35);
+        beginActionEffect();
         picked.forEach((t, idx) => {
           const tp = tileCenter(t.r, t.c);
           meteors.push({
@@ -1164,6 +1281,7 @@
           shockwaves.push({ x: tp.x, y: tp.y, r: 6, maxR: view.tw * 0.85, color: "#c084fc", life: 0.42, maxLife: 0.42 });
           applyDamageToTile(t.r, t.c, 2, false);
         });
+        finishActionEffect(pos);
       });
     } else if (h.mode === "instant_all1") {
       // Don: Massive Earthquake + Magma Pillars on all enemy tiles!
@@ -1172,6 +1290,7 @@
         triggerFlash("#fed7aa", 0.45);
         const center = tileCenter((gridSize - 1) / 2, (gridSize - 1) / 2);
         shockwaves.push({ x: center.x, y: center.y, r: 16, maxR: view.tw * gridSize * 0.65, color: "#f97316", life: 0.48, maxLife: 0.48 });
+        beginActionEffect();
         for (let r = 0; r < gridSize; r++) {
           for (let c = 0; c < gridSize; c++) {
             if (grid[r][c].hp > 0) {
@@ -1186,6 +1305,7 @@
             }
           }
         }
+        finishActionEffect(center);
       });
     } else if (h.mode === "pick_half2") {
       // Sora: Radiant Heavenly Sky Beams descending onto chosen half!
@@ -1194,6 +1314,7 @@
         triggerFlash("#e0f2fe", 0.5);
         const startRow = halfChoice === "top" ? 0 : Math.floor(gridSize / 2);
         const endRow = halfChoice === "top" ? Math.ceil(gridSize / 2) : gridSize;
+        beginActionEffect();
         for (let r = startRow; r < endRow; r++) {
           for (let c = 0; c < gridSize; c++) {
             const tp = tileCenter(r, c);
@@ -1207,6 +1328,8 @@
             }
           }
         }
+        const midRow = (startRow + endRow - 1) / 2;
+        finishActionEffect(tileCenter(midRow, (gridSize - 1) / 2));
       });
     }
   }
@@ -1314,6 +1437,7 @@
     heroPos = prev.heroPos;
     moves = prev.moves;
     skillUses = prev.skillUses;
+    multiKillBonus = prev.multiKillBonus || 0;
     skillArmed = false;
     isDragging = false;
     soraPreviewHalf = null;
@@ -1497,6 +1621,33 @@
       ctx.fill();
     }
 
+    // Crystal Safe Tile rune inlay (NEVER pops up slimes!)
+    if (grid[r][c].isSafe) {
+      const shimmer = 0.55 + Math.sin(time * 3.4 + r * 1.3 + c * 0.9) * 0.25;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, y - hh * 0.68);
+      ctx.lineTo(x + hw * 0.68, y);
+      ctx.lineTo(x, y + hh * 0.68);
+      ctx.lineTo(x - hw * 0.68, y);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(56, 189, 248, ${0.28 + shimmer * 0.16})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${0.65 + shimmer * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Inner crystal diamond sparkle
+      ctx.beginPath();
+      ctx.moveTo(x, y - hh * 0.34);
+      ctx.lineTo(x + hw * 0.28, y);
+      ctx.lineTo(x, y + hh * 0.34);
+      ctx.lineTo(x - hw * 0.28, y);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(224, 242, 254, ${0.42 + shimmer * 0.3})`;
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Active Hero golden tile rim
     if (isHeroHere) {
       ctx.beginPath();
@@ -1528,7 +1679,8 @@
     // Hover / target preview highlight
     if (isPreview) {
       const isFirstDrop = !heroPos;
-      const willPop = !isFirstDrop && !previewIsSkill && grid[r][c].hp === 0;
+      const isSafeEmpty = !isFirstDrop && !previewIsSkill && grid[r][c].hp === 0 && grid[r][c].isSafe;
+      const willPop = !isFirstDrop && !previewIsSkill && grid[r][c].hp === 0 && !grid[r][c].isSafe;
       ctx.beginPath();
       ctx.moveTo(x, y - hh + 2);
       ctx.lineTo(x + hw - 2, y);
@@ -1537,7 +1689,7 @@
       ctx.closePath();
       ctx.fillStyle = previewIsSkill
         ? "rgba(239, 68, 68, 0.44)"
-        : isFirstDrop
+        : isFirstDrop || isSafeEmpty
         ? "rgba(56, 189, 248, 0.42)"
         : willPop
         ? "rgba(74, 222, 128, 0.34)"
@@ -1545,13 +1697,33 @@
       ctx.fill();
       ctx.strokeStyle = previewIsSkill
         ? "#fca5a5"
-        : isFirstDrop
+        : isFirstDrop || isSafeEmpty
         ? "#e0f2fe"
         : willPop
         ? "#86efac"
         : "#fde047";
       ctx.lineWidth = 2.5;
       ctx.stroke();
+
+      // Cool cyan shield glint on Crystal Safe empty tiles during Move 2+ preview
+      if (isSafeEmpty) {
+        ctx.save();
+        const sg = view.tw * 0.13;
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - sg * 1.15);
+        ctx.lineTo(x + sg * 0.9, y - sg * 0.45);
+        ctx.lineTo(x + sg * 0.65, y + sg * 0.55);
+        ctx.lineTo(x, y + sg * 1.05);
+        ctx.lineTo(x - sg * 0.65, y + sg * 0.55);
+        ctx.lineTo(x - sg * 0.9, y - sg * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Zero-text translucent green ghost slime silhouette with "+" on willPop tiles
       if (willPop) {
@@ -1699,6 +1871,10 @@
 
   function update(dt) {
     if (paused) return;
+    if (hitStopTimer > 0) {
+      hitStopTimer = Math.max(0, hitStopTimer - dt);
+      return;
+    }
     time += dt;
 
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
@@ -1916,20 +2092,102 @@
           ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
           ctx.fill();
 
-          let frame = 0;
-          if (cell.maxHp === 1) frame = cell.hitAnim > 0.3 ? 3 : 0;
-          else if (cell.maxHp === 2) frame = cell.hp < 2 ? 4 : 1;
-          else frame = cell.hp < 3 ? 5 : 2;
+          if (cell.isBomb) {
+            // Subtle pulsing crimson-orange warning ring on tile
+            const warnPulse = 0.5 + 0.5 * Math.sin(time * 7 + r + c);
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(pos.x, pos.y + 1, view.tw * (0.31 + warnPulse * 0.05), view.th * (0.31 + warnPulse * 0.05), 0, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(251, 146, 60, ${0.5 + warnPulse * 0.4})`;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.restore();
 
-          drawSpriteCell(
-            slimeImg,
-            frame,
-            pos.x,
-            pos.y - slimeSize * 0.26 - hopH,
-            slimeSize,
-            (popScale / hitSquash) * squashX,
-            (popScale * hitSquash) * squashY
-          );
+            // Fiery Bomb Slime procedural chibi body + sparking fuse!
+            const bx = pos.x;
+            const by = pos.y - slimeSize * 0.16 - hopH;
+            const br = slimeSize * 0.33;
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.scale((popScale / hitSquash) * squashX, (popScale * hitSquash) * squashY);
+
+            // Fuse cord
+            ctx.strokeStyle = "#fde68a";
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, -br * 0.88);
+            ctx.quadraticCurveTo(br * 0.32, -br * 1.38, br * 0.58, -br * 1.18);
+            ctx.stroke();
+
+            // Animated sparking flame tip
+            const sparkR = br * (0.26 + 0.1 * Math.sin(time * 24 + r * 3 + c));
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            ctx.arc(br * 0.6, -br * 1.18, sparkR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.arc(br * 0.6, -br * 1.18, sparkR * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bomb cap
+            ctx.fillStyle = "#475569";
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2;
+            ctx.fillRect(-br * 0.24, -br * 0.96, br * 0.48, br * 0.22);
+            ctx.strokeRect(-br * 0.24, -br * 0.96, br * 0.48, br * 0.22);
+
+            // Glowing crimson-orange slime dome
+            const bGrad = ctx.createRadialGradient(-br * 0.28, -br * 0.35, br * 0.12, 0, 0, br * 1.1);
+            bGrad.addColorStop(0, "#fb923c");
+            bGrad.addColorStop(0.55, "#dc2626");
+            bGrad.addColorStop(1, "#7f1d1d");
+            ctx.beginPath();
+            ctx.arc(0, 0, br, Math.PI, 0);
+            ctx.quadraticCurveTo(br, br * 0.66, 0, br * 0.66);
+            ctx.quadraticCurveTo(-br, br * 0.66, -br, 0);
+            ctx.closePath();
+            ctx.fillStyle = bGrad;
+            ctx.fill();
+            ctx.strokeStyle = "#2b0a0a";
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            // Gloss highlight
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.beginPath();
+            ctx.ellipse(-br * 0.35, -br * 0.32, br * 0.2, br * 0.11, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fierce cute glowing eyes
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.arc(-br * 0.3, br * 0.04, br * 0.14, 0, Math.PI * 2);
+            ctx.arc(br * 0.3, br * 0.04, br * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#1e1b4b";
+            ctx.beginPath();
+            ctx.arc(-br * 0.28, br * 0.06, br * 0.07, 0, Math.PI * 2);
+            ctx.arc(br * 0.28, br * 0.06, br * 0.07, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            let frame = 0;
+            if (cell.maxHp === 1) frame = cell.hitAnim > 0.3 ? 3 : 0;
+            else if (cell.maxHp === 2) frame = cell.hp < 2 ? 4 : 1;
+            else frame = cell.hp < 3 ? 5 : 2;
+
+            drawSpriteCell(
+              slimeImg,
+              frame,
+              pos.x,
+              pos.y - slimeSize * 0.26 - hopH,
+              slimeSize,
+              (popScale / hitSquash) * squashX,
+              (popScale * hitSquash) * squashY
+            );
+          }
 
           // Crisp HP pips at slime front base so pips never overlap back-row sprites
           const pipR = Math.max(4, view.tw * 0.055);
@@ -1939,7 +2197,7 @@
           for (let i = 0; i < cell.hp; i++) {
             ctx.beginPath();
             ctx.arc(startX + i * spacing, pipY, pipR, 0, Math.PI * 2);
-            ctx.fillStyle = cell.hp === 3 ? "#ef4444" : cell.hp === 2 ? "#38bdf8" : "#4ade80";
+            ctx.fillStyle = cell.isBomb ? "#fb923c" : cell.hp === 3 ? "#ef4444" : cell.hp === 2 ? "#38bdf8" : "#4ade80";
             ctx.fill();
             ctx.lineWidth = 1.8;
             ctx.strokeStyle = "#1e1b4b";
@@ -2137,13 +2395,15 @@
       ctx.restore();
     }
 
-    // Floating Damage Numbers
+    // Floating Damage Numbers & Multi-Kill Callouts
     for (const f of floatTexts) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
-      ctx.font = `900 ${Math.max(16, Math.floor(view.tw * 0.24))}px "Trebuchet MS", sans-serif`;
+      const baseSz = Math.max(16, Math.floor(view.tw * 0.24));
+      const fontSz = f.big ? Math.floor(baseSz * 1.35) : baseSz;
+      ctx.font = `900 ${fontSz}px "Trebuchet MS", sans-serif`;
       ctx.textAlign = "center";
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = f.big ? 6 : 4.5;
       ctx.strokeStyle = "#2b160a";
       ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.color;
