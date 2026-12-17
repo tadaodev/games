@@ -2,8 +2,8 @@
 
 Official portfolio and playable web game demos by **tocoon**.
 
-- **Portal**: https://tadaodev.github.io/games/
-- **Featured Game**: [Stomp Out!](https://tadaodev.github.io/games/stomp-out/)
+- **Portal**: https://games.tocoon.party/
+- **Featured Game**: [Stomp Out!](https://games.tocoon.party/stomp-out/)
 
 ## License
 
