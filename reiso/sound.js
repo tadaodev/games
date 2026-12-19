@@ -1042,7 +1042,7 @@
     _preloadScream() {
       if (this.screamBuffer || this._screamLoading || !this.ctx || typeof fetch !== "function") return;
       this._screamLoading = true;
-      fetch("./assets/gameover_scream.mp3?v=1")
+      fetch("./assets/gameover_scream.mp3?v=3")
         .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("HTTP " + res.status))))
         .then((buf) => this.ctx.decodeAudioData(buf))
         .then((decoded) => {

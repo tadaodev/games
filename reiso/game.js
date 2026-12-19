@@ -388,7 +388,7 @@
     const totalStake = (stage.baseLoadout.stake || 0) + (pendingBonusCounts.stake || 0);
 
     el.loadoutTotalRow.innerHTML = `
-      <span class="mini-pill">🔦 懐中電灯 電池6〜9</span>
+      <span class="mini-pill">🔦 懐中電灯</span>
       <span class="mini-pill">🔮 水晶 ×${totalArea}</span>
       <span class="mini-pill">✝️ ロザリオ ×${totalRosary}</span>
       <span class="mini-pill">🪨 結界石 ×${totalBarrier}</span>
@@ -836,10 +836,10 @@
     el.hudCurses.textContent = String(remCurses);
 
     // Tool badges & availability
-    const dirArrow = gameState.scanOrientation === "row" ? "横→" : "縦↓";
     const dirLabel = gameState.scanOrientation === "row" ? "横 →" : "縦 ↓";
     const bat = gameState.tools.lineScan;
-    el.badgeLine.textContent = bat > 0 ? `${dirArrow} ${bat}` : "電池切れ";
+    el.badgeLine.textContent =
+      bat <= 0 ? "電池切れ" : bat <= 2 ? `${dirLabel} ⚠` : dirLabel;
     el.badgeArea.textContent = `×${gameState.tools.areaScan}`;
     el.badgeRosary.textContent = `×${gameState.tools.rosary}`;
     el.badgeBarrier.textContent = `×${gameState.tools.barrier}`;
@@ -876,7 +876,7 @@
     if (gameState.selectedTool === "lineScan") {
       el.modeIndicator.textContent =
         bat > 0
-          ? `懐中電灯（${dirLabel} / 残${bat}）：再タップで縦横切替`
+          ? `懐中電灯（${dirLabel}）：再タップで縦横切替`
           : "電池切れ：他の除霊具を選択してください";
     } else if (gameState.selectedTool === "areaScan") {
       el.modeIndicator.textContent = "水晶：周囲3×3を透視（1手消費）";
@@ -1393,7 +1393,7 @@
       showToast("懐中電灯の電池が切れた……！");
       autoFallbackTool();
     } else if (gameState.tools.lineScan <= 2) {
-      showToast(`懐中電灯の明かりが弱まっている（残${gameState.tools.lineScan}）`);
+      showToast("懐中電灯の明かりが弱まっている……もうすぐ切れそうだ");
     }
 
     consumeTurnAndCheck(true);
