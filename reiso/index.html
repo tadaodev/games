@@ -7,7 +7,7 @@
   <meta name="description" content="一歩も動けない暗闇のフロアで、心霊レーダーを頼りに呪術具を推理・破壊しきるターン制ホラーパズル。" />
   <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=5" />
 </head>
 <body data-threat="low">
   <div id="app">
@@ -101,7 +101,7 @@
               <span class="led"></span>
               <span class="led"></span>
             </div>
-            <span id="threat-label" class="threat-label">低反応</span>
+            <span id="threat-label" class="threat-label">静寂</span>
           </div>
           <canvas id="emf-canvas" width="240" height="36"></canvas>
         </div>
@@ -110,14 +110,6 @@
           <div class="stat-box">
             <span class="stat-k">残り呪術具</span>
             <span id="hud-curses" class="stat-v curse-v">2</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-k">猶予ターン</span>
-            <span id="hud-turns" class="stat-v turn-v">12</span>
-          </div>
-          <div id="salt-badge" class="salt-badge hidden">
-            <span>🧂 結界</span>
-            <strong id="salt-turns">2</strong>
           </div>
         </div>
       </div>
@@ -134,10 +126,11 @@
         </div>
         <div class="board-hint-row">
           <span id="mode-indicator" class="mode-indicator">懐中電灯（横 →）：列やマスをタップ</span>
+          <button id="tool-memo" class="memo-pill-btn" data-tool="memo" type="button">✎ メモ</button>
         </div>
       </div>
 
-      <!-- Bottom Tool Tray -->
+      <!-- Bottom Tool Tray (5 Exorcism Tools) -->
       <footer class="tool-tray" id="tool-tray">
         <button id="tool-lineScan" class="tool-btn active" data-tool="lineScan">
           <span class="tool-icon">🔦</span>
@@ -151,22 +144,22 @@
           <span id="badge-areaScan" class="tool-badge">×0</span>
         </button>
 
+        <button id="tool-rosary" class="tool-btn rosary-tool" data-tool="rosary">
+          <span class="tool-icon">✝️</span>
+          <span class="tool-name">ロザリオ</span>
+          <span id="badge-rosary" class="tool-badge">×0</span>
+        </button>
+
+        <button id="tool-barrier" class="tool-btn barrier-tool" data-tool="barrier">
+          <span class="tool-icon">🪨</span>
+          <span class="tool-name">結界石</span>
+          <span id="badge-barrier" class="tool-badge">×0</span>
+        </button>
+
         <button id="tool-stake" class="tool-btn danger-tool" data-tool="stake">
           <span class="tool-icon">🔨</span>
           <span class="tool-name">破魔の杭</span>
           <span id="badge-stake" class="tool-badge">×4</span>
-        </button>
-
-        <button id="tool-salt" class="tool-btn salt-tool" data-tool="salt">
-          <span class="tool-icon">🧂</span>
-          <span class="tool-name">盛り塩</span>
-          <span id="badge-salt" class="tool-badge">×0</span>
-        </button>
-
-        <button id="tool-memo" class="tool-btn memo-tool" data-tool="memo">
-          <span class="tool-icon">✎</span>
-          <span class="tool-name">メモ</span>
-          <span id="badge-memo" class="tool-badge">？ / ×</span>
         </button>
       </footer>
     </section>
@@ -187,8 +180,8 @@
         <p id="loadout-brief" class="modal-desc"></p>
 
         <div class="loadout-base-info">
-          <span>基本装備：🔦 懐中電灯 ∞</span>
-          <span id="loadout-base-stake">🔨 杭 ×3</span>
+          <span>基本装備：🔦 懐中電灯 電池6〜9</span>
+          <span id="loadout-base-stake">🔨 杭 ×4</span>
         </div>
 
         <div class="loadout-slots-header">
@@ -213,12 +206,13 @@
           <button id="btn-close-help" class="icon-btn" aria-label="閉じる">✕</button>
         </div>
         <ul class="help-list">
-          <li><strong>🔦 懐中電灯（∞）</strong>：縦または横1列を走査。未破壊の呪術具の数を <code>0</code> / <code>1</code> / <code>2+</code> で検知します。選択中にもう一度タップで縦横を反転。行・列の見出しをタップしても走査できます。</li>
-          <li><strong>🔮 霊感水晶（3×3）</strong>：指定マス周囲3×3範囲の未破壊数を <code>◆0〜</code> で検知します。</li>
-          <li><strong>🔨 破魔の杭</strong>：1マスに打ち込み破壊。外れるとターンと杭を消費し、そのマスは安全確定します。</li>
-          <li><strong>🧂 盛り塩</strong>：ターン消費なしで結界を展開。次の2回の行動中、レーダーの上昇を止めます。</li>
+          <li><strong>心霊レーダー</strong>：残り手数の数字は表示されません。波形・5段階ランプ・鼓動音から接近を察知してください。<strong>「すぐ後ろにいる」</strong>が最後の1手です。</li>
+          <li><strong>🔦 懐中電灯（電池6〜9回）</strong>：縦または横1列を走査。電池残量は毎回ランダムです。未破壊数を <code>0</code> / <code>1</code> / <code>2+</code> で検知。再タップで縦横切替・見出しタップ可。</li>
+          <li><strong>🔮 霊感水晶（3×3）</strong>：指定マス周囲3×3範囲の未破壊数を <code>◆0〜</code> で検知（1手消費）。</li>
+          <li><strong>✝️ ロザリオ</strong>：指定マスの<strong>縦1列＋横1列</strong>を1手で同時に貫通走査します。</li>
+          <li><strong>🪨 結界石</strong>：対角の2マスを指定して四隅に結界を展開（<strong>2手消費</strong>）。範囲内の数を <code>□0〜</code> で検知し、<code>0</code> なら内側・残り全数なら<strong>外側</strong>を自動暗転します。</li>
+          <li><strong>🔨 破魔の杭</strong>：1マスに打ち込み破壊。外れると手数と杭を消費し、そのマスは安全確定します。</li>
           <li><strong>✎ メモ</strong>：怪しいマスに <code>？</code> や <code>×</code> を記せます（右クリック／長押しでも切替可能）。</li>
-          <li><strong>自動暗転・消去法</strong>：反応が <code>0</code> の範囲や破壊後に残り <code>0</code> の列は自動で暗くなります。また行・列の反応合計が残り呪術具数と一致した場合や残り1列になった場合も自動で確定されます。</li>
         </ul>
         <button id="btn-help-ok" class="horror-btn primary-btn">閉じる</button>
       </div>
@@ -254,8 +248,8 @@
   </div>
 
   <script src="./ytgame-wrapper.js"></script>
-  <script src="./stages.js?v=4"></script>
-  <script src="./sound.js?v=1"></script>
-  <script src="./game.js?v=3"></script>
+  <script src="./stages.js?v=6"></script>
+  <script src="./sound.js?v=5"></script>
+  <script src="./game.js?v=7"></script>
 </body>
 </html>

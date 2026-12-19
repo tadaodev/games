@@ -25,6 +25,10 @@
     _heartbeatTimer: null,
     _ambientTimer: null,
     _stepBeat: 0,
+    _gameoverTimers: [],
+    _gameoverNodes: [],
+    screamBuffer: null,
+    _screamLoading: false,
 
     _ensureContext() {
       if (this.ctx) return this.ctx;
@@ -50,6 +54,7 @@
         this.compressor = compressor;
         this.master = master;
         this._buildNoiseBuffer();
+        this._preloadScream();
         this._startBed();
         this._bindLifecycle();
         return ctx;
@@ -526,6 +531,28 @@
       osc.stop(now + 0.08);
     },
 
+    playBatteryEmpty() {
+      this.unlock();
+      this._vibrate([18, 40, 18]);
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      // Dry mechanical double-click of a dead flashlight switch
+      [0, 0.085].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(340, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(95, now + offset + 0.028);
+        g.gain.setValueAtTime(0.08, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.032);
+        osc.connect(g);
+        g.connect(this.compressor);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.04);
+      });
+    },
+
     playScanEmpty() {
       this.unlock();
       if (!this.enabled || !this.ctx) return;
@@ -716,46 +743,419 @@
       });
     },
 
-    playGameOver(profile) {
+    playRosary(count) {
       this.unlock();
-      this._vibrate([120, 40, 180, 40, 260]);
+      if (count > 0) this._vibrate(count >= 2 ? [65, 35, 95] : [50, 35, 45]);
       if (!this.enabled || !this.ctx) return;
       const ctx = this.ctx;
       const now = ctx.currentTime;
-      // 120ms silence cut then horror sting + VHS burst
-      const t = now + 0.12;
-
-      const stingFreqs = [110, 116.54, 155.56, 311.13, 622.25];
-      stingFreqs.forEach((f, i) => {
+      // Crisp silver cross chime + harmonic resonance
+      const notes = count >= 2 ? [1174.6, 1244.5, 1760, 2349.3] : count === 1 ? [987.7, 1479.9, 1975.5] : [659.25, 987.7];
+      notes.forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
-        osc.type = i < 2 ? "sawtooth" : "square";
-        osc.frequency.setValueAtTime(f, t);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.86, t + 1.35);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.value = 1800 - i * 180;
-
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.14 / (i * 0.25 + 1), t + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
-
-        osc.connect(filter);
-        filter.connect(g);
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(f, now + idx * 0.03);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.03);
+        g.gain.linearRampToValueAtTime((count > 0 ? 0.12 : 0.075) / (idx * 0.3 + 1), now + idx * 0.03 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.03 + 0.85);
+        osc.connect(g);
         g.connect(this.compressor);
-        osc.start(t);
-        osc.stop(t + 1.5);
+        osc.start(now + idx * 0.03);
+        osc.stop(now + idx * 0.03 + 0.92);
+      });
+      if (count >= 2) this._playStaticBurst(0.09, 0.22);
+    },
+
+    playBarrierPin() {
+      this.unlock();
+      this._vibrate(25);
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      // Heavy stone clack
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      osc.connect(g);
+      g.connect(this.compressor);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    },
+
+    playBarrierCast(count) {
+      this.unlock();
+      this._vibrate(count > 0 ? [80, 40, 110] : [55, 35, 55]);
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      // Deep ritual resonance chord + stone slam
+      const slam = ctx.createOscillator();
+      const sg = ctx.createGain();
+      slam.type = "triangle";
+      slam.frequency.setValueAtTime(140, now);
+      slam.frequency.exponentialRampToValueAtTime(38, now + 0.34);
+      sg.gain.setValueAtTime(0.28, now);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      slam.connect(sg);
+      sg.connect(this.compressor);
+      slam.start(now);
+      slam.stop(now + 0.42);
+
+      const chord = count >= 2 ? [196, 207.65, 293.66, 587.33] : count === 1 ? [220, 329.63, 440] : [196, 293.66, 392];
+      chord.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = idx === 0 ? "sawtooth" : "sine";
+        const flt = ctx.createBiquadFilter();
+        flt.type = "lowpass";
+        flt.frequency.value = idx === 0 ? 520 : 1800;
+        osc.frequency.setValueAtTime(f, now + 0.03 + idx * 0.025);
+        g.gain.setValueAtTime(0.0001, now + 0.03 + idx * 0.025);
+        g.gain.linearRampToValueAtTime(0.11 / (idx * 0.3 + 1), now + 0.08 + idx * 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.05);
+        osc.connect(flt);
+        flt.connect(g);
+        g.connect(this.compressor);
+        osc.start(now + 0.03 + idx * 0.025);
+        osc.stop(now + 1.15 + idx * 0.05);
+      });
+    },
+
+    cancelGameOver() {
+      this._gameoverTimers.forEach((id) => clearTimeout(id));
+      this._gameoverTimers = [];
+      this._gameoverNodes.forEach((node) => {
+        try {
+          if (typeof node.stop === "function") node.stop();
+        } catch (_) {}
+        try {
+          if (typeof node.disconnect === "function") node.disconnect();
+        } catch (_) {}
+      });
+      this._gameoverNodes = [];
+    },
+
+    _makeDistortionCurve(amount) {
+      const n = 256;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    },
+
+    _getGlottalWave() {
+      if (this._glottalWave) return this._glottalWave;
+      const ctx = this.ctx;
+      const harmonics = 20;
+      const real = new Float32Array(harmonics + 1);
+      const imag = new Float32Array(harmonics + 1);
+      // Tense human glottal pulse harmonic roll-off (odd/even balance, soft top)
+      for (let k = 1; k <= harmonics; k++) {
+        real[k] = 0;
+        const roll = 1 / Math.pow(k, 1.12);
+        const edge = k % 2 === 0 ? 0.78 : 1.0;
+        imag[k] = roll * edge;
+      }
+      this._glottalWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+      return this._glottalWave;
+    },
+
+    _getReverbBuffer() {
+      if (this._reverbBuffer) return this._reverbBuffer;
+      const ctx = this.ctx;
+      const dur = 1.6;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const env = Math.pow(1 - t, 2.8);
+          const white = Math.random() * 2 - 1;
+          // Dark cold corridor damping toward tail
+          const damp = 0.24 + (1 - t) * 0.42;
+          lp = lp + damp * (white - lp);
+          data[i] = lp * env;
+        }
+      }
+      this._reverbBuffer = buf;
+      return this._reverbBuffer;
+    },
+
+    _playVocalScream() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Scream master envelope (quick sharp shriek onset, dramatic sustain, breathless tail)
+      const screamGain = ctx.createGain();
+      screamGain.gain.setValueAtTime(0.0001, now);
+      screamGain.gain.linearRampToValueAtTime(0.52, now + 0.055);
+      screamGain.gain.exponentialRampToValueAtTime(0.46, now + 0.32); // peaks right at ~2.0s mark
+      screamGain.gain.exponentialRampToValueAtTime(0.32, now + 0.72);
+      screamGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.24);
+
+      // Very gentle soft clip for strained vocal edge (no harsh monster fuzz)
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this._makeDistortionCurve(6);
+      shaper.oversample = "2x";
+
+      // Dry + cold reverberant hallway convolution tail
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = 0.76;
+
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = 0.42;
+
+      const reverb = ctx.createConvolver();
+      reverb.buffer = this._getReverbBuffer();
+
+      const reverbHp = ctx.createBiquadFilter();
+      reverbHp.type = "highpass";
+      reverbHp.frequency.value = 480;
+
+      screamGain.connect(shaper);
+      shaper.connect(dryGain);
+      dryGain.connect(this.compressor);
+      shaper.connect(reverb);
+      reverb.connect(reverbHp);
+      reverbHp.connect(wetGain);
+      wetGain.connect(this.compressor);
+
+      // Original high-pitched soprano glottal source (PeriodicWave)
+      const wave = this._getGlottalWave();
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.setPeriodicWave(wave);
+      osc2.setPeriodicWave(wave);
+
+      // Piercing soprano contour: 1080 -> 1480 -> 1360 -> 1200 -> 940 Hz
+      osc1.frequency.setValueAtTime(1080, now);
+      osc1.frequency.exponentialRampToValueAtTime(1480, now + 0.09);
+      osc1.frequency.exponentialRampToValueAtTime(1360, now + 0.48);
+      osc1.frequency.exponentialRampToValueAtTime(1200, now + 0.88);
+      osc1.frequency.exponentialRampToValueAtTime(940, now + 1.2);
+
+      // Subtle double-voice shimmer for eerie vocal thickness
+      osc2.frequency.setValueAtTime(1092, now);
+      osc2.frequency.exponentialRampToValueAtTime(1498, now + 0.09);
+      osc2.frequency.exponentialRampToValueAtTime(1344, now + 0.48);
+      osc2.frequency.exponentialRampToValueAtTime(1182, now + 0.88);
+      osc2.frequency.exponentialRampToValueAtTime(925, now + 1.2);
+
+      // Dual LFO: natural terror vibrato (7.5 Hz) + vocal cord flutter (42 Hz)
+      const vibrato = ctx.createOscillator();
+      const vibratoG = ctx.createGain();
+      vibrato.type = "sine";
+      vibrato.frequency.value = 7.5;
+      vibratoG.gain.setValueAtTime(12, now);
+      vibratoG.gain.linearRampToValueAtTime(34, now + 0.25);
+      vibrato.connect(vibratoG);
+      vibratoG.connect(osc1.frequency);
+      vibratoG.connect(osc2.frequency);
+
+      const flutter = ctx.createOscillator();
+      const flutterG = ctx.createGain();
+      flutter.type = "sine";
+      flutter.frequency.value = 42;
+      flutterG.gain.value = 26;
+      flutter.connect(flutterG);
+      flutterG.connect(osc1.frequency);
+      flutterG.connect(osc2.frequency);
+
+      // Tremolo (subtle frantic breath shudder on amplitude)
+      const tremolo = ctx.createOscillator();
+      const tremoloG = ctx.createGain();
+      tremolo.type = "sine";
+      tremolo.frequency.value = 18;
+      tremoloG.gain.value = 0.06;
+      tremolo.connect(tremoloG);
+      tremoloG.connect(screamGain.gain);
+
+      // High-band breathy noise source (2.2 kHz+) mixed with glottal wave
+      const breath = ctx.createBufferSource();
+      breath.buffer = this.noiseBuffer;
+      breath.loop = true;
+      const breathHp = ctx.createBiquadFilter();
+      breathHp.type = "highpass";
+      breathHp.frequency.value = 2200;
+      const breathGain = ctx.createGain();
+      breathGain.gain.setValueAtTime(0.85, now); // crisp /kj/ shriek attack
+      breathGain.gain.exponentialRampToValueAtTime(0.32, now + 0.14);
+      breathGain.gain.exponentialRampToValueAtTime(0.24, now + 1.15);
+      breath.connect(breathHp);
+      breathHp.connect(breathGain);
+
+      const srcMix = ctx.createGain();
+      srcMix.gain.value = 0.65;
+      osc1.connect(srcMix);
+      osc2.connect(srcMix);
+      breathGain.connect(srcMix);
+
+      // 4-band Japanese soprano "ア" / shriek formant bank
+      const formants = [
+        { f0: 1900, f1: 1150, q: 3.4, g: 0.72 }, // F1
+        { f0: 2850, f1: 2450, q: 4.8, g: 1.00 }, // F2 (piercing shriek core)
+        { f0: 3500, f1: 3250, q: 5.5, g: 0.76 }, // F3 (clear feminine presence)
+        { f0: 4400, f1: 4400, q: 5.0, g: 0.44 }  // F4 (chilling air edge)
+      ];
+      formants.forEach((fm) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.Q.value = fm.q;
+        bp.frequency.setValueAtTime(fm.f0, now);
+        bp.frequency.exponentialRampToValueAtTime(fm.f1, now + 0.11);
+        const fg = ctx.createGain();
+        fg.gain.value = fm.g;
+        srcMix.connect(bp);
+        bp.connect(fg);
+        fg.connect(screamGain);
       });
 
-      this._playStaticBurst(0.24, 0.72);
+      // Subtle low shock thump at scream burst (keeps scream crystal clear)
+      const boom = ctx.createOscillator();
+      const boomG = ctx.createGain();
+      boom.type = "sine";
+      boom.frequency.setValueAtTime(112, now);
+      boom.frequency.exponentialRampToValueAtTime(36, now + 0.36);
+      boomG.gain.setValueAtTime(0.24, now);
+      boomG.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      boom.connect(boomG);
+      boomG.connect(this.compressor);
+
+      [osc1, osc2, vibrato, flutter, tremolo, breath, boom].forEach((n) => {
+        this._gameoverNodes.push(n);
+        n.start(now);
+        n.stop(now + 1.32);
+      });
+      this._gameoverNodes.push(screamGain, shaper, dryGain, wetGain, reverb, reverbHp, srcMix, breathHp, breathGain);
+    },
+
+    _preloadScream() {
+      if (this.screamBuffer || this._screamLoading || !this.ctx || typeof fetch !== "function") return;
+      this._screamLoading = true;
+      fetch("./assets/gameover_scream.mp3?v=1")
+        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("HTTP " + res.status))))
+        .then((buf) => this.ctx.decodeAudioData(buf))
+        .then((decoded) => {
+          this.screamBuffer = decoded;
+        })
+        .catch(() => {})
+        .finally(() => {
+          this._screamLoading = false;
+        });
+    },
+
+    _playScreamBuffer() {
+      if (!this.enabled || !this.ctx || !this.screamBuffer) return false;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.screamBuffer;
+
+      const g = ctx.createGain();
+      g.gain.value = 0.98;
+
+      src.connect(g);
+      g.connect(this.compressor);
+      src.start(now);
+
+      // Subtle low shock thump underneath the scream onset
+      const boom = ctx.createOscillator();
+      const boomG = ctx.createGain();
+      boom.type = "sine";
+      boom.frequency.setValueAtTime(118, now);
+      boom.frequency.exponentialRampToValueAtTime(34, now + 0.42);
+      boomG.gain.setValueAtTime(0.28, now);
+      boomG.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+      boom.connect(boomG);
+      boomG.connect(this.compressor);
+      boom.start(now);
+      boom.stop(now + 0.52);
+
+      this._gameoverNodes.push(src, g, boom, boomG);
+      return true;
+    },
+
+    playScreamNow() {
+      this.unlock();
+      if (!this.enabled || !this.ctx) return;
+      if (!this._playScreamBuffer()) {
+        this._preloadScream();
+        this._playVocalScream();
+      }
+    },
+
+    playGameOver(profile) {
+      this.unlock();
+      this.cancelGameOver();
+      this._vibrate([60, 120, 80]);
+
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Phase 1 (0.0s -> 1.72s): eerie suspense riser building dread before scream
+      const riserStart = now + 0.08;
+      const riserEnd = now + 1.72;
+      const riserOsc = ctx.createOscillator();
+      const riserOsc2 = ctx.createOscillator();
+      const riserFilter = ctx.createBiquadFilter();
+      const riserGain = ctx.createGain();
+
+      riserOsc.type = "sawtooth";
+      riserOsc2.type = "triangle";
+      riserOsc.frequency.setValueAtTime(68, riserStart);
+      riserOsc.frequency.exponentialRampToValueAtTime(320, riserEnd);
+      riserOsc2.frequency.setValueAtTime(71.5, riserStart);
+      riserOsc2.frequency.exponentialRampToValueAtTime(342, riserEnd);
+
+      riserFilter.type = "lowpass";
+      riserFilter.frequency.setValueAtTime(180, riserStart);
+      riserFilter.frequency.exponentialRampToValueAtTime(1800, riserEnd);
+
+      riserGain.gain.setValueAtTime(0.0001, riserStart);
+      riserGain.gain.exponentialRampToValueAtTime(0.16, riserEnd - 0.04);
+      riserGain.gain.exponentialRampToValueAtTime(0.0001, riserEnd + 0.05);
+
+      riserOsc.connect(riserFilter);
+      riserOsc2.connect(riserFilter);
+      riserFilter.connect(riserGain);
+      riserGain.connect(this.compressor);
+      riserOsc.start(riserStart);
+      riserOsc2.start(riserStart);
+      riserOsc.stop(riserEnd + 0.08);
+      riserOsc2.stop(riserEnd + 0.08);
+      this._gameoverNodes.push(riserOsc, riserOsc2, riserFilter, riserGain);
+
       if (profile === "hasshaku") {
-        setTimeout(() => {
+        const poTimer = setTimeout(() => {
           if (this.enabled && this.ctx && this.ctx.state === "running") {
             this._playPoVoice(1.0);
           }
-        }, 280);
+        }, 420);
+        this._gameoverTimers.push(poTimer);
       }
+
+      // Phase 2 (~1.75s onset, peaking right at 2.0s!): extracted Flow scream MP3 (synth fallback)
+      const screamTimer = setTimeout(() => {
+        this._vibrate([150, 35, 220, 40, 280]);
+        if (this.enabled && this.ctx && this.ctx.state === "running") {
+          if (!this._playScreamBuffer()) {
+            this._playVocalScream();
+          }
+        }
+      }, 1750);
+      this._gameoverTimers.push(screamTimer);
     }
   };
 

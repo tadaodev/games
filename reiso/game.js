@@ -75,9 +75,6 @@
     emfCanvas: $("emf-canvas"),
     threatLabel: $("threat-label"),
     hudCurses: $("hud-curses"),
-    hudTurns: $("hud-turns"),
-    saltBadge: $("salt-badge"),
-    saltTurns: $("salt-turns"),
     logStrip: $("log-strip"),
     logText: $("log-text"),
     boardFrame: $("board-frame"),
@@ -87,13 +84,15 @@
     // Tools
     toolLine: $("tool-lineScan"),
     toolArea: $("tool-areaScan"),
+    toolRosary: $("tool-rosary"),
+    toolBarrier: $("tool-barrier"),
     toolStake: $("tool-stake"),
-    toolSalt: $("tool-salt"),
     toolMemo: $("tool-memo"),
     badgeLine: $("badge-lineScan"),
     badgeArea: $("badge-areaScan"),
+    badgeRosary: $("badge-rosary"),
+    badgeBarrier: $("badge-barrier"),
     badgeStake: $("badge-stake"),
-    badgeSalt: $("badge-salt"),
 
     // Loadout Modal
     loadoutModal: $("loadout-modal"),
@@ -244,11 +243,6 @@
       const tags = document.createElement("div");
       tags.className = "stage-tags";
 
-      const turnTag = document.createElement("span");
-      turnTag.className = "mini-pill";
-      turnTag.textContent = `猶予 ${stage.maxTurns}手`;
-      tags.appendChild(turnTag);
-
       if (stage.allowLoadout) {
         const loTag = document.createElement("span");
         loTag.className = "mini-pill loadout-pill";
@@ -389,14 +383,16 @@
     });
 
     const totalArea = (stage.baseLoadout.areaScan || 0) + (pendingBonusCounts.areaScan || 0);
+    const totalRosary = (stage.baseLoadout.rosary || 0) + (pendingBonusCounts.rosary || 0);
+    const totalBarrier = (stage.baseLoadout.barrier || 0) + (pendingBonusCounts.barrier || 0);
     const totalStake = (stage.baseLoadout.stake || 0) + (pendingBonusCounts.stake || 0);
-    const totalSalt = (stage.baseLoadout.salt || 0) + (pendingBonusCounts.salt || 0);
 
     el.loadoutTotalRow.innerHTML = `
-      <span class="mini-pill">🔦 懐中電灯 ∞</span>
+      <span class="mini-pill">🔦 懐中電灯 電池6〜9</span>
       <span class="mini-pill">🔮 水晶 ×${totalArea}</span>
+      <span class="mini-pill">✝️ ロザリオ ×${totalRosary}</span>
+      <span class="mini-pill">🪨 結界石 ×${totalBarrier}</span>
       <span class="mini-pill">🔨 杭 ×${totalStake}</span>
-      <span class="mini-pill">🧂 盛り塩 ×${totalSalt}</span>
     `;
   }
 
@@ -437,11 +433,15 @@
       grid[p.r][p.c].curse = curse;
     });
 
+    const [bMin, bMax] = stage.batteryRange || [6, 9];
+    const initBattery = bMin + Math.floor(Math.random() * (bMax - bMin + 1));
+
     const tools = {
-      lineScan: Infinity,
+      lineScan: initBattery,
       areaScan: (stage.baseLoadout.areaScan || 0) + (bonusCounts.areaScan || 0),
-      stake: (stage.baseLoadout.stake || 0) + (bonusCounts.stake || 0),
-      salt: (stage.baseLoadout.salt || 0) + (bonusCounts.salt || 0)
+      rosary: (stage.baseLoadout.rosary || 0) + (bonusCounts.rosary || 0),
+      barrier: (stage.baseLoadout.barrier || 0) + (bonusCounts.barrier || 0),
+      stake: (stage.baseLoadout.stake || 0) + (bonusCounts.stake || 0)
     };
 
     gameState = {
@@ -449,22 +449,25 @@
       n,
       turnsUsed: 0,
       maxTurns: stage.maxTurns,
-      saltBarrier: 0,
+      maxBattery: initBattery,
       tools,
       lastBonusCounts: { ...bonusCounts },
       selectedTool: "lineScan",
       scanOrientation: "row",
+      barrierStart: null,
       grid,
       scanRecords: [],
       rowResult: Array(n).fill(null),
       colResult: Array(n).fill(null),
       crystalResult: {},
+      barrierResult: {}, // "r1,c1" -> remaining
       status: "playing",
       spike: 0.25,
       hoverTarget: null
     };
 
     clearTimeout(cutinTimer);
+    if (Sound && typeof Sound.cancelGameOver === "function") Sound.cancelGameOver();
     stopCutinVideo();
     el.gameoverCutin.classList.add("hidden");
     el.resultModal.classList.add("hidden");
@@ -507,18 +510,35 @@
   function syncThreat() {
     if (!gameState) return;
     const ratio = getThreatRatio();
+    const remTurns = Math.max(0, gameState.maxTurns - gameState.turnsUsed);
     let tier = "low";
-    let label = "低反応";
+    let label = "静寂";
     let lit = 1;
-    if (ratio >= 0.85) { tier = "critical"; label = "限界接近"; lit = 5; }
-    else if (ratio >= 0.65) { tier = "high"; label = "高反応"; lit = 4; }
-    else if (ratio >= 0.35) { tier = "mid"; label = "中反応"; lit = 3; }
-    else if (ratio >= 0.15) { tier = "low"; label = "微弱反応"; lit = 2; }
+
+    if (remTurns <= 1) {
+      tier = "critical";
+      label = "すぐ後ろにいる";
+      lit = 5;
+    } else if (ratio >= 0.72) {
+      tier = "high";
+      label = "危険接近";
+      lit = 4;
+    } else if (ratio >= 0.5) {
+      tier = "high";
+      label = "高反応";
+      lit = 4;
+    } else if (ratio >= 0.3) {
+      tier = "mid";
+      label = "接近中";
+      lit = 3;
+    } else if (ratio >= 0.12) {
+      tier = "low";
+      label = "微弱反応";
+      lit = 2;
+    }
 
     document.body.dataset.threat = gameState.status === "clear" ? "low" : tier;
-    el.threatLabel.textContent = gameState.saltBarrier > 0 ? "結界鎮静中" : label;
-    el.radarPanel.classList.toggle("salt-active", gameState.saltBarrier > 0);
-    el.boardFrame.classList.toggle("salt-shield", gameState.saltBarrier > 0);
+    el.threatLabel.textContent = gameState.status === "clear" ? "沈静" : label;
 
     const leds = el.emfLeds.querySelectorAll(".led");
     leds.forEach((led, idx) => {
@@ -529,7 +549,7 @@
     });
 
     if (Sound) {
-      Sound.setThreatLevel(ratio, gameState.stage.soundProfile, gameState.saltBarrier > 0);
+      Sound.setThreatLevel(remTurns <= 1 ? 0.96 : ratio, gameState.stage.soundProfile, false);
     }
   }
 
@@ -538,6 +558,15 @@
     const n = gameState.n;
     el.boardGrid.style.setProperty("--n", String(n));
     el.boardGrid.innerHTML = "";
+
+    // Floor map background layer aligned strictly behind N×N cells
+    if (gameState.stage.mapImage) {
+      const mapBg = document.createElement("div");
+      mapBg.className = "board-map-bg";
+      mapBg.setAttribute("aria-hidden", "true");
+      mapBg.style.backgroundImage = `url('${gameState.stage.mapImage}')`;
+      el.boardGrid.appendChild(mapBg);
+    }
 
     // Top-left corner
     const corner = document.createElement("div");
@@ -644,8 +673,8 @@
   function updatePreviews() {
     if (!gameState) return;
     const t = gameState.hoverTarget;
-    el.boardGrid.querySelectorAll(".preview-scan, .preview-area, .preview-line").forEach((node) => {
-      node.classList.remove("preview-scan", "preview-area", "preview-line");
+    el.boardGrid.querySelectorAll(".preview-scan, .preview-area, .preview-line, .preview-rosary, .preview-barrier").forEach((node) => {
+      node.classList.remove("preview-scan", "preview-area", "preview-line", "preview-rosary", "preview-barrier");
     });
     if (!t || gameState.status !== "playing") return;
 
@@ -680,6 +709,17 @@
             addCell(nr, nc, "preview-area");
           }
         }
+      }
+    } else if (gameState.selectedTool === "rosary") {
+      for (let c = 0; c < gameState.n; c++) addCell(t.r, c, "preview-rosary");
+      for (let r = 0; r < gameState.n; r++) addCell(r, t.c, "preview-rosary");
+    } else if (gameState.selectedTool === "barrier" && gameState.barrierStart) {
+      const r1 = Math.min(gameState.barrierStart.r, t.r);
+      const r2 = Math.max(gameState.barrierStart.r, t.r);
+      const c1 = Math.min(gameState.barrierStart.c, t.c);
+      const c2 = Math.max(gameState.barrierStart.c, t.c);
+      for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) addCell(r, c, "preview-barrier");
       }
     }
   }
@@ -757,6 +797,10 @@
           }
         }
 
+        if (gameState.barrierStart && gameState.barrierStart.r === r && gameState.barrierStart.c === c) {
+          node.classList.add("barrier-anchor");
+        }
+
         const cKey = `${r},${c}`;
         if (Object.prototype.hasOwnProperty.call(gameState.crystalResult, cKey)) {
           const val = gameState.crystalResult[cKey];
@@ -764,6 +808,13 @@
           badge.className = "crystal-badge " + (val === 0 ? "c-0" : val === 1 ? "c-1" : "c-2");
           badge.textContent = `◆${val}`;
           node.appendChild(badge);
+        }
+        if (Object.prototype.hasOwnProperty.call(gameState.barrierResult, cKey)) {
+          const val = gameState.barrierResult[cKey];
+          const bBadge = document.createElement("span");
+          bBadge.className = "barrier-badge " + (val === 0 ? "c-0" : val === 1 ? "c-1" : "c-2");
+          bBadge.textContent = `□${val}`;
+          node.appendChild(bBadge);
         }
       }
     }
@@ -782,33 +833,31 @@
   function updateHUD() {
     if (!gameState) return;
     const remCurses = getRemainingCurses();
-    const remTurns = Math.max(0, gameState.maxTurns - gameState.turnsUsed);
-
     el.hudCurses.textContent = String(remCurses);
-    el.hudTurns.textContent = String(remTurns);
-
-    if (gameState.saltBarrier > 0) {
-      el.saltBadge.classList.remove("hidden");
-      el.saltTurns.textContent = String(gameState.saltBarrier);
-    } else {
-      el.saltBadge.classList.add("hidden");
-    }
 
     // Tool badges & availability
+    const dirArrow = gameState.scanOrientation === "row" ? "横→" : "縦↓";
     const dirLabel = gameState.scanOrientation === "row" ? "横 →" : "縦 ↓";
-    el.badgeLine.textContent = dirLabel;
+    const bat = gameState.tools.lineScan;
+    el.badgeLine.textContent = bat > 0 ? `${dirArrow} ${bat}` : "電池切れ";
     el.badgeArea.textContent = `×${gameState.tools.areaScan}`;
+    el.badgeRosary.textContent = `×${gameState.tools.rosary}`;
+    el.badgeBarrier.textContent = `×${gameState.tools.barrier}`;
     el.badgeStake.textContent = `×${gameState.tools.stake}`;
-    el.badgeSalt.textContent = `×${gameState.tools.salt}`;
 
+    el.toolLine.disabled = bat <= 0;
+    el.toolLine.classList.toggle("low-battery", bat > 0 && bat <= 2);
     el.toolArea.disabled = gameState.tools.areaScan <= 0;
+    el.toolRosary.disabled = gameState.tools.rosary <= 0;
+    el.toolBarrier.disabled = gameState.tools.barrier <= 0;
     el.toolStake.disabled = gameState.tools.stake <= 0;
-    el.toolSalt.disabled = gameState.tools.salt <= 0;
 
-    [el.toolLine, el.toolArea, el.toolStake, el.toolSalt, el.toolMemo].forEach((b) => b.classList.remove("active"));
+    [el.toolLine, el.toolArea, el.toolRosary, el.toolBarrier, el.toolStake, el.toolMemo].forEach((b) => b.classList.remove("active"));
     const activeMap = {
       lineScan: el.toolLine,
       areaScan: el.toolArea,
+      rosary: el.toolRosary,
+      barrier: el.toolBarrier,
       stake: el.toolStake,
       memo: el.toolMemo
     };
@@ -816,7 +865,7 @@
       activeMap[gameState.selectedTool].classList.add("active");
     }
 
-    el.boardFrame.classList.remove("mode-stake", "mode-areaScan");
+    el.boardFrame.classList.remove("mode-stake", "mode-areaScan", "mode-rosary", "mode-barrier");
     el.modeIndicator.className = "mode-indicator";
 
     if (gameState.status === "inspect") {
@@ -825,16 +874,29 @@
     }
 
     if (gameState.selectedTool === "lineScan") {
-      el.modeIndicator.textContent = `懐中電灯（${dirLabel}）：再タップで縦横切替・見出しタップ可`;
+      el.modeIndicator.textContent =
+        bat > 0
+          ? `懐中電灯（${dirLabel} / 残${bat}）：再タップで縦横切替`
+          : "電池切れ：他の除霊具を選択してください";
     } else if (gameState.selectedTool === "areaScan") {
-      el.modeIndicator.textContent = "霊感水晶：タップしたマス周囲3×3を透視";
+      el.modeIndicator.textContent = "水晶：周囲3×3を透視（1手消費）";
       el.boardFrame.classList.add("mode-areaScan");
+    } else if (gameState.selectedTool === "rosary") {
+      el.modeIndicator.textContent = "ロザリオ：縦横1列を同時走査（1手消費）";
+      el.boardFrame.classList.add("mode-rosary");
+    } else if (gameState.selectedTool === "barrier") {
+      el.boardFrame.classList.add("mode-barrier");
+      if (gameState.barrierStart) {
+        el.modeIndicator.textContent = `結界石：対角の2点目を選択（1点目 ${coordName(gameState.barrierStart.r, gameState.barrierStart.c)}）`;
+      } else {
+        el.modeIndicator.textContent = "結界石：対角の2マスを指定（2手消費）";
+      }
     } else if (gameState.selectedTool === "stake") {
       el.modeIndicator.textContent = "破魔の杭：破壊する1マスを慎重に指定";
       el.modeIndicator.classList.add("stake-warn");
       el.boardFrame.classList.add("mode-stake");
     } else if (gameState.selectedTool === "memo") {
-      el.modeIndicator.textContent = "メモ：タップで ？ → × → 解除（ターン消費なし）";
+      el.modeIndicator.textContent = "メモ：タップで ？ → × → 解除";
     }
   }
 
@@ -910,6 +972,7 @@
         if (rec.type === "row") gameState.rowResult[rec.idx] = rec.remaining;
         else if (rec.type === "col") gameState.colResult[rec.idx] = rec.remaining;
         else if (rec.type === "area") gameState.crystalResult[`${rec.r},${rec.c}`] = rec.remaining;
+        else if (rec.type === "barrier") gameState.barrierResult[`${rec.r1},${rec.c1}`] = rec.remaining;
         if (rec.remaining === 0) {
           markCellsCleared(rec.cells);
         }
@@ -944,7 +1007,8 @@
       changed = false;
       guard++;
 
-      // 1. Any constraint with remaining == 0 clears its cells
+      // 1. Any constraint with remaining == 0 clears its cells;
+      //    any area/barrier containing ALL remaining curses clears everything OUTSIDE it!
       gameState.scanRecords.forEach((rec) => {
         if (rec.remaining === 0) {
           rec.cells.forEach(({ r, c }) => {
@@ -955,6 +1019,21 @@
               changed = true;
             }
           });
+        } else if ((rec.type === "area" || rec.type === "barrier") && rec.remaining === remTotal) {
+          const inSet = new Set(rec.cells.map((p) => `${p.r},${p.c}`));
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              if (!inSet.has(`${r},${c}`)) {
+                const cell = gameState.grid[r][c];
+                if (!cell.destroyed && !cell.cleared) {
+                  cell.cleared = true;
+                  if (cell.memo === "q") cell.memo = null;
+                  deducedAny = true;
+                  changed = true;
+                }
+              }
+            }
+          }
         }
       });
 
@@ -1012,15 +1091,8 @@
     }
   }
 
-  function consumeTurnAndCheck(extraMsg) {
-    if (gameState.saltBarrier > 0) {
-      gameState.saltBarrier--;
-      if (gameState.saltBarrier === 0) {
-        showToast("盛り塩の結界が解けた……");
-      }
-    } else {
-      gameState.turnsUsed++;
-    }
+  function consumeTurnAndCheck(extraMsg, turnCost = 1) {
+    gameState.turnsUsed += turnCost;
 
     syncThreat();
     updateHUD();
@@ -1045,13 +1117,31 @@
       return;
     }
 
+    // Last-chance dread cue when exactly 1 turn remains
+    const remTurns = gameState.maxTurns - gameState.turnsUsed;
+    if (remTurns === 1) {
+      setLog("……すぐ後ろに、いる。次の一手で決めるしかない。", "strong");
+      return;
+    }
+
     // Occasionally blend ambient dread message
     if (!extraMsg) {
       const ratio = getThreatRatio();
       const logs = gameState.stage.ambientLogs;
-      const pool = ratio >= 0.85 ? logs.critical : ratio >= 0.65 ? logs.high : ratio >= 0.35 ? logs.mid : logs.low;
+      const pool = ratio >= 0.72 ? logs.critical : ratio >= 0.5 ? logs.high : ratio >= 0.3 ? logs.mid : logs.low;
       if (pool && pool.length) setLog(pool[Math.floor(Math.random() * pool.length)]);
     }
+  }
+
+  function autoFallbackTool() {
+    const order = ["lineScan", "rosary", "areaScan", "barrier", "stake"];
+    for (const id of order) {
+      if ((gameState.tools[id] || 0) > 0) {
+        gameState.selectedTool = id;
+        return;
+      }
+    }
+    gameState.selectedTool = "memo";
   }
 
   // --- Actions ---
@@ -1059,13 +1149,21 @@
     if (!gameState || gameState.status !== "playing") return;
     if (Sound) Sound.unlock();
 
-    if (toolId === "salt") {
-      activateSalt();
+    if (toolId === "lineScan" && gameState.tools.lineScan <= 0) {
+      if (Sound && typeof Sound.playBatteryEmpty === "function") Sound.playBatteryEmpty();
+      showToast("懐中電灯の電池が切れた……");
       return;
     }
-
     if (toolId === "areaScan" && gameState.tools.areaScan <= 0) {
       showToast("霊感水晶が残っていません");
+      return;
+    }
+    if (toolId === "rosary" && gameState.tools.rosary <= 0) {
+      showToast("ロザリオが残っていません");
+      return;
+    }
+    if (toolId === "barrier" && gameState.tools.barrier <= 0) {
+      showToast("結界石が残っていません");
       return;
     }
     if (toolId === "stake" && gameState.tools.stake <= 0) {
@@ -1073,35 +1171,142 @@
       return;
     }
 
+    if (toolId !== "barrier") {
+      gameState.barrierStart = null;
+    }
+
     if (toolId === "lineScan" && gameState.selectedTool === "lineScan") {
       gameState.scanOrientation = gameState.scanOrientation === "row" ? "col" : "row";
       showToast(gameState.scanOrientation === "row" ? "懐中電灯：横（行）スキャン" : "懐中電灯：縦（列）スキャン");
+    } else if (toolId === "memo" && gameState.selectedTool === "memo") {
+      gameState.selectedTool = "lineScan";
     } else {
       gameState.selectedTool = toolId;
     }
 
     if (Sound) Sound.playClick();
     updateHUD();
+    refreshBoard();
     updatePreviews();
   }
 
-  function activateSalt() {
-    if (gameState.tools.salt <= 0) {
-      showToast("盛り塩が残っていません");
+  function executeRosary(r, c) {
+    if (gameState.tools.rosary <= 0) {
+      showToast("ロザリオが残っていません");
       return;
     }
-    if (gameState.saltBarrier > 0) {
-      showToast("すでに盛り塩の結界が展開中です");
+    const rowCells = getLineCells("row", r);
+    const colCells = getLineCells("col", c);
+    const rowNeed = hasUnresolvedCell(rowCells);
+    const colNeed = hasUnresolvedCell(colCells);
+    if (!rowNeed && !colNeed) {
+      showToast("この十字の行と列はすでに安全確定済みです");
       return;
     }
-    gameState.tools.salt--;
-    gameState.saltBarrier = 2;
-    gameState.spike = 0.35;
-    if (Sound) Sound.playSalt();
-    flashScreen("salt", 280);
-    setLog("四隅に盛り塩を置いた。次の2回の行動中、怪異は近づけない。", "salt");
-    syncThreat();
-    updateHUD();
+
+    gameState.tools.rosary--;
+    const rowCnt = countUnbroken(rowCells);
+    const colCnt = countUnbroken(colCells);
+    gameState.rowResult[r] = rowCnt;
+    gameState.colResult[c] = colCnt;
+
+    recordScan("row", `row:${r}`, rowCells, rowCnt, { idx: r });
+    recordScan("col", `col:${c}`, colCells, colCnt, { idx: c });
+    animateCells([...rowCells, ...colCells], "flash-rosary");
+
+    const maxCnt = Math.max(rowCnt, colCnt);
+    if (Sound) Sound.playRosary(maxCnt);
+    gameState.spike = maxCnt >= 2 ? 0.96 : maxCnt === 1 ? 0.72 : 0.3;
+    if (maxCnt >= 2) shakeScreen();
+
+    setLog(
+      `✝️ ロザリオ(${coordName(r, c)})：${r + 1}行に ${rowCnt}個 ／ ${COL_LABELS[c]}列に ${colCnt}個 反応！`,
+      maxCnt >= 2 ? "strong" : maxCnt === 1 ? "hit" : ""
+    );
+
+    if (gameState.tools.rosary <= 0) {
+      autoFallbackTool();
+    }
+    consumeTurnAndCheck(true, 1);
+  }
+
+  function handleBarrierClick(r, c) {
+    if (gameState.tools.barrier <= 0) {
+      showToast("結界石が残っていません");
+      return;
+    }
+    const remTurns = gameState.maxTurns - gameState.turnsUsed;
+    if (remTurns < 2) {
+      showToast("すぐ後ろにいる……2手かけて結界を張る余裕がない！");
+      return;
+    }
+
+    if (!gameState.barrierStart) {
+      gameState.barrierStart = { r, c };
+      if (Sound) Sound.playBarrierPin();
+      showToast(`1点目 ${coordName(r, c)} を配置。対角の2点目をタップ`);
+      updateHUD();
+      refreshBoard();
+      return;
+    }
+
+    if (gameState.barrierStart.r === r && gameState.barrierStart.c === c) {
+      gameState.barrierStart = null;
+      if (Sound) Sound.playClick();
+      updateHUD();
+      refreshBoard();
+      return;
+    }
+
+    executeBarrier(gameState.barrierStart.r, gameState.barrierStart.c, r, c);
+  }
+
+  function executeBarrier(ar, ac, br, bc) {
+    const r1 = Math.min(ar, br);
+    const r2 = Math.max(ar, br);
+    const c1 = Math.min(ac, bc);
+    const c2 = Math.max(ac, bc);
+    const cells = [];
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) cells.push({ r, c });
+    }
+    if (cells.length === gameState.n * gameState.n) {
+      showToast("盤面全体は結界で囲めません");
+      return;
+    }
+    if (!hasUnresolvedCell(cells)) {
+      showToast("この四角範囲はすでにすべて確定済みです");
+      gameState.barrierStart = null;
+      updateHUD();
+      refreshBoard();
+      return;
+    }
+
+    gameState.barrierStart = null;
+    gameState.tools.barrier--;
+    const count = countUnbroken(cells);
+    const remTotal = getRemainingCurses();
+    const key = `barrier:${r1},${c1}:${r2},${c2}`;
+    gameState.barrierResult[`${r1},${c1}`] = count;
+    recordScan("barrier", key, cells, count, { r1, c1, r2, c2 });
+    animateCells(cells, "flash-barrier");
+
+    if (Sound) Sound.playBarrierCast(count);
+    gameState.spike = count === 0 ? 0.35 : count >= 2 ? 0.96 : 0.78;
+    if (count >= 2) shakeScreen();
+
+    if (count === 0) {
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：反応なし！ 結界内をすべて安全確定。`);
+    } else if (count === remTotal) {
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：残り ${count}個 すべてが中！ 外側を暗転確定。`, "strong");
+    } else {
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：範囲内に ${count}個 の気配！`, count >= 2 ? "strong" : "hit");
+    }
+
+    if (gameState.tools.barrier <= 0) {
+      autoFallbackTool();
+    }
+    consumeTurnAndCheck(true, 2);
   }
 
   function toggleQuickMemo(r, c) {
@@ -1133,12 +1338,25 @@
       executeAreaScan(r, c);
       return;
     }
+    if (tool === "rosary") {
+      executeRosary(r, c);
+      return;
+    }
+    if (tool === "barrier") {
+      handleBarrierClick(r, c);
+      return;
+    }
     if (tool === "stake") {
       executeStake(r, c);
     }
   }
 
   function executeLineScan(type, idx) {
+    if (gameState.tools.lineScan <= 0) {
+      if (Sound && typeof Sound.playBatteryEmpty === "function") Sound.playBatteryEmpty();
+      showToast("懐中電灯の電池が切れた……他の除霊具を使え");
+      return;
+    }
     const cells = getLineCells(type, idx);
     const label = type === "row" ? `${idx + 1}行目` : `${COL_LABELS[idx]}列目`;
 
@@ -1147,6 +1365,7 @@
       return;
     }
 
+    gameState.tools.lineScan--;
     const count = countUnbroken(cells);
     const key = `${type}:${idx}`;
     if (type === "row") gameState.rowResult[idx] = count;
@@ -1168,6 +1387,13 @@
       gameState.spike = 1.0;
       shakeScreen();
       setLog(`${label}：激しい不協和音！！ 未破壊の呪術具が ${count}個 もある！`, "strong");
+    }
+
+    if (gameState.tools.lineScan === 0) {
+      showToast("懐中電灯の電池が切れた……！");
+      autoFallbackTool();
+    } else if (gameState.tools.lineScan <= 2) {
+      showToast(`懐中電灯の明かりが弱まっている（残${gameState.tools.lineScan}）`);
     }
 
     consumeTurnAndCheck(true);
@@ -1206,7 +1432,7 @@
 
     // Auto fallback if exhausted
     if (gameState.tools.areaScan <= 0) {
-      gameState.selectedTool = "lineScan";
+      autoFallbackTool();
     }
 
     consumeTurnAndCheck(true);
@@ -1254,7 +1480,7 @@
 
     // Keep stake selected if more remain and curses remain; otherwise switch back
     if (gameState.tools.stake <= 0) {
-      gameState.selectedTool = "lineScan";
+      autoFallbackTool();
     }
 
     consumeTurnAndCheck(true);
@@ -1278,7 +1504,8 @@
       turnsLeft * 180 +
       gameState.tools.stake * 120 +
       gameState.tools.areaScan * 80 +
-      gameState.tools.salt * 80;
+      gameState.tools.rosary * 90 +
+      gameState.tools.barrier * 100;
 
     const prev = progress.cleared[gameState.stage.id];
     if (!prev || score > prev.score) {
@@ -1293,7 +1520,7 @@
     el.resultQuote.textContent = gameState.stage.clearQuote;
     el.resultStats.innerHTML = `
       <div class="res-stat"><span>評価ランク</span><strong class="rank-${rank}">${rank}</strong></div>
-      <div class="res-stat"><span>残り猶予</span><strong>${turnsLeft}手</strong></div>
+      <div class="res-stat"><span>調査手数</span><strong>${gameState.turnsUsed}手</strong></div>
       <div class="res-stat"><span>スコア</span><strong>${score}</strong></div>
     `;
 
@@ -1370,7 +1597,8 @@
 
       el.cutinVideo.onended = () => {
         clearTimeout(cutinTimer);
-        cutinTimer = setTimeout(finishCutin, 350);
+        // Wait ~2.35s after 2.0s video ends so the full 2.6s scream & corridor echo finish
+        cutinTimer = setTimeout(finishCutin, 2350);
       };
       el.cutinVideo.onerror = () => {
         if (!finished) showPosterFallback();
@@ -1385,7 +1613,7 @@
 
       // Safety fallback timeout in case browser stalls video end event
       clearTimeout(cutinTimer);
-      cutinTimer = setTimeout(finishCutin, 3200);
+      cutinTimer = setTimeout(finishCutin, 4800);
     } else {
       showPosterFallback();
     }
@@ -1427,19 +1655,17 @@
       let salt = false;
       if (gameState && activeScreen === "play" && gameState.status !== "clear") {
         ratio = getThreatRatio();
-        salt = gameState.saltBarrier > 0;
         spike = gameState.spike;
         gameState.spike = Math.max(0, gameState.spike * 0.94 - 0.004);
       }
 
-      const eff = salt ? ratio * 0.25 : ratio;
-      const amp = 2.5 + eff * 11.5 + spike * 9.5;
-      const speed = 0.14 + eff * 0.26 + spike * 0.22;
+      const eff = ratio;
+      const amp = 2.5 + eff * 12.5 + spike * 9.5;
+      const speed = 0.14 + eff * 0.28 + spike * 0.22;
       emfPhase += speed;
 
       let stroke = "#10b981";
-      if (salt) stroke = "#38bdf8";
-      else if (eff >= 0.85 || spike > 0.75) stroke = "#f43f5e";
+      if (eff >= 0.85 || spike > 0.75) stroke = "#f43f5e";
       else if (eff >= 0.65) stroke = "#fb923c";
       else if (eff >= 0.35) stroke = "#facc15";
 
@@ -1485,7 +1711,10 @@
     });
 
     $("btn-exit-stage").addEventListener("click", () => {
-      if (Sound) Sound.playClick();
+      if (Sound) {
+        if (typeof Sound.cancelGameOver === "function") Sound.cancelGameOver();
+        Sound.playClick();
+      }
       clearTimeout(cutinTimer);
       stopCutinVideo();
       el.gameoverCutin.classList.add("hidden");
@@ -1512,7 +1741,7 @@
       startStage(pendingLoadoutStage, { ...pendingBonusCounts });
     });
 
-    [el.toolLine, el.toolArea, el.toolStake, el.toolSalt, el.toolMemo].forEach((btn) => {
+    [el.toolLine, el.toolArea, el.toolRosary, el.toolBarrier, el.toolStake, el.toolMemo].forEach((btn) => {
       btn.addEventListener("click", () => selectTool(btn.dataset.tool));
     });
 

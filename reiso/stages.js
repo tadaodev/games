@@ -11,9 +11,10 @@
       name: "霊視の懐中電灯",
       shortName: "懐中電灯",
       icon: "🔦",
-      desc: "縦または横1列を走査。未破壊の呪術具の数を反応強度（0 / 1 / 2+）で検知。",
+      desc: "縦または横1列を走査（電池残量6〜9回ランダム）。未破壊の呪術具の数を反応強度（0 / 1 / 2+）で検知。",
       costTurn: true,
-      infinite: true,
+      turnCost: 1,
+      infinite: false,
       customizable: false
     },
     areaScan: {
@@ -33,16 +34,29 @@
       icon: "🔨",
       desc: "指定した1マスに打ち込み呪術具を破壊する。外れるとターンと杭を消費する。",
       costTurn: true,
+      turnCost: 1,
       infinite: false,
       customizable: true
     },
-    salt: {
-      id: "salt",
-      name: "盛り塩",
-      shortName: "盛り塩",
-      icon: "🧂",
-      desc: "ターン消費なしで結界を展開。次の2回の行動中、怪異の接近（レーダー上昇）を止める。",
-      costTurn: false,
+    rosary: {
+      id: "rosary",
+      name: "ロザリオ",
+      shortName: "ロザリオ",
+      icon: "✝️",
+      desc: "指定マスの縦1列＋横1列を1ターンで同時に貫通走査する。",
+      costTurn: true,
+      turnCost: 1,
+      infinite: false,
+      customizable: true
+    },
+    barrier: {
+      id: "barrier",
+      name: "結界石",
+      shortName: "結界石",
+      icon: "🪨",
+      desc: "対角2マスで四隅に結界を展開（2ターン消費）。0なら内側、残り全数なら外側を暗転確定。",
+      costTurn: true,
+      turnCost: 2,
       infinite: false,
       customizable: true
     }
@@ -57,9 +71,11 @@
       location: "存在しない無人駅・深夜のホーム",
       gridSize: 5,
       maxTurns: 12,
+      batteryRange: [6, 9],
       allowLoadout: false,
       loadoutSlots: 0,
       image: "./assets/ghost_kisaragi.webp?v=3",
+      mapImage: "./assets/map_kisaragi.webp?v=1",
       gameoverVideo: "./assets/gameover_kisaragi.mp4?v=3",
       gameoverPoster: "./assets/gameover_kisaragi.webp?v=3",
       accentColor: "#38bdf8",
@@ -72,8 +88,9 @@
       baseLoadout: {
         lineScan: Infinity,
         areaScan: 0,
-        stake: 4,
-        salt: 0
+        rosary: 0,
+        barrier: 0,
+        stake: 4
       },
       defaultBonus: [],
       allowedBonusTools: [],
@@ -109,9 +126,11 @@
       location: "真夜中の田園・霧のあぜ道",
       gridSize: 6,
       maxTurns: 16,
+      batteryRange: [6, 9],
       allowLoadout: true,
       loadoutSlots: 3,
       image: "./assets/ghost_kunekune.webp",
+      mapImage: "./assets/map_kunekune.webp?v=1",
       gameoverVideo: "./assets/gameover_kunekune.mp4?v=3",
       gameoverPoster: "./assets/gameover_kunekune.webp?v=3",
       accentColor: "#94a3b8",
@@ -125,12 +144,13 @@
       baseLoadout: {
         lineScan: Infinity,
         areaScan: 0,
-        stake: 4,
-        salt: 0
+        rosary: 0,
+        barrier: 0,
+        stake: 4
       },
-      defaultBonus: ["areaScan", "areaScan", "stake"],
-      allowedBonusTools: ["areaScan", "stake", "salt"],
-      briefing: "6×6の霧の盤面に呪術具が3つ。追加枠で水晶や杭、盛り塩を持ち込める。",
+      defaultBonus: ["areaScan", "rosary", "stake"],
+      allowedBonusTools: ["areaScan", "rosary", "barrier", "stake"],
+      briefing: "6×6の霧の盤面に呪術具が3つ。水晶・ロザリオ・結界石・杭から3枠を持ち込める。",
       gameoverQuote: "……わかってしまった。あれが何なのか、理解してしまった。",
       clearQuote: "白い影は稲穂の向こうへ溶け、理解は霧と共に散った。",
       ambientLogs: {
@@ -159,12 +179,14 @@
       number: "第三怪",
       title: "八尺様",
       subtitle: "7×7 / 呪術具 3個",
-      location: "旧家の離れ・破られた四隅の結界",
+      location: "深い森の中・古い山小屋",
       gridSize: 7,
       maxTurns: 17,
+      batteryRange: [6, 9],
       allowLoadout: true,
       loadoutSlots: 4,
       image: "./assets/ghost_hasshaku.webp",
+      mapImage: "./assets/map_hasshaku.webp?v=1",
       gameoverVideo: "./assets/gameover_hasshaku.mp4?v=3",
       gameoverPoster: "./assets/gameover_hasshaku.webp?v=3",
       accentColor: "#cbd5e1",
@@ -178,28 +200,29 @@
       baseLoadout: {
         lineScan: Infinity,
         areaScan: 0,
-        stake: 4,
-        salt: 0
+        rosary: 0,
+        barrier: 0,
+        stake: 4
       },
-      defaultBonus: ["areaScan", "areaScan", "salt", "stake"],
-      allowedBonusTools: ["areaScan", "stake", "salt"],
-      briefing: "7×7の広い離れに潜む3つの呪術具。盛り塩の結界で時間を稼ぎ、確実に掃え。",
+      defaultBonus: ["rosary", "barrier", "areaScan", "stake"],
+      allowedBonusTools: ["areaScan", "rosary", "barrier", "stake"],
+      briefing: "深い森の山小屋に潜む3つの呪術具。電池の切れる前にロザリオや結界石で掃え。",
       gameoverQuote: "「ぽ……ぽ……ぽ……見つけた」",
-      clearQuote: "破れた障子の向こうから、長い白い影が静かに遠ざかっていった。",
+      clearQuote: "木々の向こうへ長い白い影が消え、山小屋に静かな朝霧が戻った。",
       ambientLogs: {
         low: [
-          "障子の向こう、縁側の遠くから「ぽ……」と低い声がした。",
-          "天井の梁がミシッと重く軋んだ。背の高い影がある。",
-          "四隅の盛り塩が、いつの間にか黒く変色している。"
+          "山小屋を囲む森の奥から「ぽ……」と低い声が響いた。",
+          "古い板床と囲炉裏の梁がミシッと重く軋んだ。背の高い影がある。",
+          "破れた障子の隙間から、冷たい杉の匂いが流れ込んでくる。"
         ],
         mid: [
-          "「ぽ……ぽ……」声がさっきより近い。生垣を越えてきている。",
-          "障子の破れ目から、白い帽子の縁が見えた気がする。",
-          "畳を擦る音ではない。もっと高い位置で何かが移動している。"
+          "「ぽ……ぽ……」声がさっきより近い。森の木立を抜けてきている。",
+          "縁側の影に、白い帽子の縁が見えた気がする。",
+          "床を踏みしめる音ではない。もっと高い位置で何かが移動している。"
         ],
         high: [
-          "「ぽっ、ぽっ、ぽっ……」障子を叩く音が激しくなっている！",
-          "部屋の四隅から黒い影が滲み出し、空気が凍りついている。",
+          "「ぽっ、ぽっ、ぽっ……」山小屋の板戸を叩く音が激しくなっている！",
+          "部屋の四隅から森の闇が滲み出し、空気が凍りついている。",
           "上を見上げるな。盤面に集中しろ……！"
         ],
         critical: [
