@@ -266,3 +266,58 @@ body {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* REISO Horror Card */
+.reiso-banner {
+  background-image: url("./reiso/assets/title_bg.webp");
+  background-size: cover;
+  background-position: center;
+  background-color: #07080c;
+}
+
+.reiso-banner-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(7, 8, 12, 0.25) 0%, rgba(7, 8, 12, 0.82) 100%);
+}
+
+.reiso-banner-title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.reiso-kanji {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", Georgia, serif;
+  font-size: 3.1rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  color: #f8f5f0;
+  text-shadow: 0 0 22px rgba(225, 29, 72, 0.65), 0 4px 18px #000;
+}
+
+.reiso-sub {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: rgba(254, 205, 211, 0.88);
+}
+
+.tag-horror {
+  background: #e11d48;
+  color: #fff;
+}
+
+.genre-horror {
+  color: #fb7185;
+}
+
+.play-btn-horror {
+  background: linear-gradient(135deg, #be123c, #881337);
+  box-shadow: 0 6px 16px rgba(190, 18, 60, 0.35);
+}

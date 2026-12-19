@@ -1,0 +1,223 @@
+/**
+ * 霊掃（れいそう） / REISO — Stage & Tool Data Definitions
+ * Data-driven structure designed for easy expansion up to 10 urban legend stages.
+ */
+(function (global) {
+  "use strict";
+
+  const REISO_TOOLS = {
+    lineScan: {
+      id: "lineScan",
+      name: "霊視の懐中電灯",
+      shortName: "懐中電灯",
+      icon: "🔦",
+      desc: "縦または横1列を走査。未破壊の呪術具の数を反応強度（0 / 1 / 2+）で検知。",
+      costTurn: true,
+      infinite: true,
+      customizable: false
+    },
+    areaScan: {
+      id: "areaScan",
+      name: "霊感水晶",
+      shortName: "水晶",
+      icon: "🔮",
+      desc: "指定マス周囲3×3の範囲内の未破壊呪術具の数を検知。広い盤面の絞り込みに有効。",
+      costTurn: true,
+      infinite: false,
+      customizable: true
+    },
+    stake: {
+      id: "stake",
+      name: "破魔の杭",
+      shortName: "破魔の杭",
+      icon: "🔨",
+      desc: "指定した1マスに打ち込み呪術具を破壊する。外れるとターンと杭を消費する。",
+      costTurn: true,
+      infinite: false,
+      customizable: true
+    },
+    salt: {
+      id: "salt",
+      name: "盛り塩",
+      shortName: "盛り塩",
+      icon: "🧂",
+      desc: "ターン消費なしで結界を展開。次の2回の行動中、怪異の接近（レーダー上昇）を止める。",
+      costTurn: false,
+      infinite: false,
+      customizable: true
+    }
+  };
+
+  const REISO_STAGES = [
+    {
+      id: "kisaragi",
+      number: "第一怪",
+      title: "きさらぎ駅",
+      subtitle: "5×5 / 呪術具 2個",
+      location: "存在しない無人駅・深夜のホーム",
+      gridSize: 5,
+      maxTurns: 12,
+      allowLoadout: false,
+      loadoutSlots: 0,
+      image: "./assets/ghost_kisaragi.webp?v=3",
+      gameoverVideo: "./assets/gameover_kisaragi.mp4?v=3",
+      gameoverPoster: "./assets/gameover_kisaragi.webp?v=3",
+      accentColor: "#38bdf8",
+      dangerColor: "#e11d48",
+      soundProfile: "kisaragi",
+      curses: [
+        { id: "bell", name: "錆びた駅鈴", icon: "🔔" },
+        { id: "ticket", name: "血染めの切符", icon: "🎫" }
+      ],
+      baseLoadout: {
+        lineScan: Infinity,
+        areaScan: 0,
+        stake: 4,
+        salt: 0
+      },
+      defaultBonus: [],
+      allowedBonusTools: [],
+      briefing: "懐中電灯で縦・横を照らし、2つの呪術具の位置を絞り込んで破魔の杭で砕け。",
+      gameoverQuote: "「次は……きさらぎ……きさらぎ……お逃げになれませんよ」",
+      clearQuote: "蛍光灯の唸りが止み、閉じた電車の扉の向こうから駅長の影が消えた。",
+      ambientLogs: {
+        low: [
+          "遠くで鳴らないはずの踏切が「カン……カン……」と響いた。",
+          "停まったままの電車の扉ガラス越しに、制帽の影がじっとこちらを見ている。",
+          "湿った線路の鉄の匂いと、獣じみた気配が漂っている。"
+        ],
+        mid: [
+          "天井の蛍光灯が激しく明滅し、アナウンスが逆再生で聞こえた。",
+          "扉の隙間がわずかに開き、人間の骨格ではない駅長の顔が見えかけた。",
+          "心臓の鼓動がレールを叩く音と重なり始めた。"
+        ],
+        high: [
+          "電車の扉が今にも大きく開きそうだ……！",
+          "視界の端が砂嵐に侵食されている。もう猶予がない。",
+          "切符を切る音とともに、扉の向こうで両手が持ち上がった。"
+        ],
+        critical: [
+          "扉のロックが外れる音がした。次の一手で決めるしかない……！"
+        ]
+      }
+    },
+    {
+      id: "kunekune",
+      number: "第二怪",
+      title: "くねくね",
+      subtitle: "6×6 / 呪術具 3個",
+      location: "真夜中の田園・霧のあぜ道",
+      gridSize: 6,
+      maxTurns: 16,
+      allowLoadout: true,
+      loadoutSlots: 3,
+      image: "./assets/ghost_kunekune.webp",
+      gameoverVideo: "./assets/gameover_kunekune.mp4?v=3",
+      gameoverPoster: "./assets/gameover_kunekune.webp?v=3",
+      accentColor: "#94a3b8",
+      dangerColor: "#dc2626",
+      soundProfile: "kunekune",
+      curses: [
+        { id: "scarecrow", name: "案山子の首", icon: "🌾" },
+        { id: "mirror", name: "泥まみれの鏡", icon: "🪞" },
+        { id: "doll", name: "縄のわら人形", icon: "🎎" }
+      ],
+      baseLoadout: {
+        lineScan: Infinity,
+        areaScan: 0,
+        stake: 4,
+        salt: 0
+      },
+      defaultBonus: ["areaScan", "areaScan", "stake"],
+      allowedBonusTools: ["areaScan", "stake", "salt"],
+      briefing: "6×6の霧の盤面に呪術具が3つ。追加枠で水晶や杭、盛り塩を持ち込める。",
+      gameoverQuote: "……わかってしまった。あれが何なのか、理解してしまった。",
+      clearQuote: "白い影は稲穂の向こうへ溶け、理解は霧と共に散った。",
+      ambientLogs: {
+        low: [
+          "生ぬるい風が泥の匂いを運んでくる。何かが遠くで揺れている。",
+          "蛙の鳴き声が、一斉にぷつりと途絶えた。",
+          "見てはいけない。輪郭を追わず、計器だけを見ろ。"
+        ],
+        mid: [
+          "田んぼの水面に映る白い影が、不自然に引き伸ばされている。",
+          "関節の存在しない動きで、それがこちらへ向き直った。",
+          "こめかみが軋む。意識が引き寄せられそうだ。"
+        ],
+        high: [
+          "すぐそこのあぜ道で、白く細長い何かが激しくうねっている……！",
+          "「あれが何なのか」分かりかけている。目を逸らせ！",
+          "足元まで泥水が這い寄ってくる。急いで破壊しろ。"
+        ],
+        critical: [
+          "もう輪郭がはっきり見え始めている。次で終わらせろ……！"
+        ]
+      }
+    },
+    {
+      id: "hasshaku",
+      number: "第三怪",
+      title: "八尺様",
+      subtitle: "7×7 / 呪術具 3個",
+      location: "旧家の離れ・破られた四隅の結界",
+      gridSize: 7,
+      maxTurns: 17,
+      allowLoadout: true,
+      loadoutSlots: 4,
+      image: "./assets/ghost_hasshaku.webp",
+      gameoverVideo: "./assets/gameover_hasshaku.mp4?v=3",
+      gameoverPoster: "./assets/gameover_hasshaku.webp?v=3",
+      accentColor: "#cbd5e1",
+      dangerColor: "#b91c1c",
+      soundProfile: "hasshaku",
+      curses: [
+        { id: "jizo", name: "砕けた地蔵の首", icon: "🗿" },
+        { id: "straw", name: "呪いのわら人形", icon: "🪆" },
+        { id: "comb", name: "黒髪の櫛", icon: "🪮" }
+      ],
+      baseLoadout: {
+        lineScan: Infinity,
+        areaScan: 0,
+        stake: 4,
+        salt: 0
+      },
+      defaultBonus: ["areaScan", "areaScan", "salt", "stake"],
+      allowedBonusTools: ["areaScan", "stake", "salt"],
+      briefing: "7×7の広い離れに潜む3つの呪術具。盛り塩の結界で時間を稼ぎ、確実に掃え。",
+      gameoverQuote: "「ぽ……ぽ……ぽ……見つけた」",
+      clearQuote: "破れた障子の向こうから、長い白い影が静かに遠ざかっていった。",
+      ambientLogs: {
+        low: [
+          "障子の向こう、縁側の遠くから「ぽ……」と低い声がした。",
+          "天井の梁がミシッと重く軋んだ。背の高い影がある。",
+          "四隅の盛り塩が、いつの間にか黒く変色している。"
+        ],
+        mid: [
+          "「ぽ……ぽ……」声がさっきより近い。生垣を越えてきている。",
+          "障子の破れ目から、白い帽子の縁が見えた気がする。",
+          "畳を擦る音ではない。もっと高い位置で何かが移動している。"
+        ],
+        high: [
+          "「ぽっ、ぽっ、ぽっ……」障子を叩く音が激しくなっている！",
+          "部屋の四隅から黒い影が滲み出し、空気が凍りついている。",
+          "上を見上げるな。盤面に集中しろ……！"
+        ],
+        critical: [
+          "白いワンピースが障子に張り付いている。次の一手でなければ……！"
+        ]
+      }
+    }
+  ];
+
+  // Future roster teaser (shown on stage select screen)
+  const REISO_UPCOMING = [
+    "第四怪　犬鳴トンネル（準備中）",
+    "第五怪　杉沢村（準備中）",
+    "第六怪　コトリバコ（準備中）",
+    "第七怪〜第十怪（順次公開予定）"
+  ];
+
+  global.REISO_TOOLS = REISO_TOOLS;
+  global.REISO_STAGES = REISO_STAGES;
+  global.REISO_UPCOMING = REISO_UPCOMING;
+})(window);

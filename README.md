@@ -3,7 +3,9 @@
 Official portfolio and playable web game demos by **tocoon**.
 
 - **Portal**: https://games.tocoon.party/
-- **Featured Game**: [Stomp Out!](https://games.tocoon.party/stomp-out/)
+- **Featured Games**:
+  - [Stomp Out!](https://games.tocoon.party/stomp-out/)
+  - [霊掃 — REISO](https://games.tocoon.party/reiso/)
 
 ## License
 

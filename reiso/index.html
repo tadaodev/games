@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>霊掃（れいそう） / REISO — tocoon</title>
+  <meta name="description" content="一歩も動けない暗闇のフロアで、心霊レーダーを頼りに呪術具を推理・破壊しきるターン制ホラーパズル。" />
+  <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="./style.css?v=3" />
+</head>
+<body data-threat="low">
+  <div id="app">
+    <!-- Atmospheric Horror Overlays -->
+    <div class="vhs-scanlines" aria-hidden="true"></div>
+    <div class="vhs-noise" aria-hidden="true"></div>
+    <div id="threat-vignette" class="threat-vignette" aria-hidden="true"></div>
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+
+    <!-- 1. Title Screen -->
+    <section id="title-screen" class="screen title-screen">
+      <div class="title-bg" style="background-image: url('./assets/title_bg.webp');"></div>
+      <div class="title-shade"></div>
+
+      <div class="top-float-controls">
+        <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+          <span class="mute-icon">🔊</span>
+        </button>
+      </div>
+
+      <div class="title-content">
+        <div class="brand-line">tocoon PRESENTS</div>
+        <h1 class="main-logo" aria-label="霊掃 れいそう">
+          <span class="logo-kanji">霊掃</span>
+          <span class="logo-kana">れ い そ う</span>
+        </h1>
+        <p class="logo-en">REISO — HORROR DEDUCTION PUZZLE</p>
+
+        <div class="title-rules">
+          <p>一、この場から一歩も動くことはできない。</p>
+          <p>二、除霊具で気配を探り、隠された呪術具をすべて砕け。</p>
+          <p>三、心霊レーダーが振り切れた時、それはすぐ後ろにいる。</p>
+        </div>
+
+        <button id="btn-to-stages" class="horror-btn primary-btn">▶ 調査を始める</button>
+        <div class="headphone-note">🎧 ヘッドホン着用・音量ON推奨</div>
+        <div class="title-copy">&copy; 2026 tocoon</div>
+      </div>
+    </section>
+
+    <!-- 2. Stage Select Screen -->
+    <section id="stage-screen" class="screen stage-screen hidden">
+      <header class="sub-header">
+        <button id="btn-back-title" class="icon-btn" aria-label="タイトルへ戻る">←</button>
+        <div class="sub-header-title">
+          <span class="sub-kicker">心霊調査記録</span>
+          <h2>怪異一覧</h2>
+        </div>
+        <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+          <span class="mute-icon">🔊</span>
+        </button>
+      </header>
+
+      <div class="stage-scroll">
+        <p class="stage-lead">調査する怪異を選んでください。第一怪は即開始できます。</p>
+        <div id="stage-list" class="stage-list"></div>
+
+        <div class="upcoming-box">
+          <div class="upcoming-title">全10怪異・順次公開予定</div>
+          <ul id="upcoming-list" class="upcoming-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Play Screen -->
+    <section id="play-screen" class="screen play-screen hidden">
+      <!-- Top Bar -->
+      <header class="play-hud-top">
+        <button id="btn-exit-stage" class="icon-btn" title="怪異一覧へ" aria-label="怪異一覧へ">←</button>
+        <div class="play-stage-info">
+          <span id="hud-stage-num" class="hud-stage-num">第一怪</span>
+          <span id="hud-stage-title" class="hud-stage-title">きさらぎ駅</span>
+        </div>
+        <div class="hud-top-actions">
+          <button id="btn-help" class="icon-btn" title="遊び方" aria-label="遊び方">?</button>
+          <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+            <span class="mute-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- EMF Radar Meter -->
+      <div class="radar-panel" id="radar-panel">
+        <div class="radar-left">
+          <div class="radar-label-row">
+            <span class="emf-tag">EMF</span>
+            <div id="emf-leds" class="emf-leds" aria-label="危険度ランプ">
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+            </div>
+            <span id="threat-label" class="threat-label">低反応</span>
+          </div>
+          <canvas id="emf-canvas" width="240" height="36"></canvas>
+        </div>
+
+        <div class="radar-stats">
+          <div class="stat-box">
+            <span class="stat-k">残り呪術具</span>
+            <span id="hud-curses" class="stat-v curse-v">2</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">猶予ターン</span>
+            <span id="hud-turns" class="stat-v turn-v">12</span>
+          </div>
+          <div id="salt-badge" class="salt-badge hidden">
+            <span>🧂 結界</span>
+            <strong id="salt-turns">2</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Event Log Strip -->
+      <div class="log-strip" id="log-strip" role="status" aria-live="polite">
+        <span id="log-text">懐中電灯で列を照らし、呪術具の気配を探れ。</span>
+      </div>
+
+      <!-- Floor Map Grid -->
+      <div class="board-area">
+        <div class="board-frame" id="board-frame">
+          <div id="board-grid" class="board-grid"></div>
+        </div>
+        <div class="board-hint-row">
+          <span id="mode-indicator" class="mode-indicator">懐中電灯（横 →）：列やマスをタップ</span>
+        </div>
+      </div>
+
+      <!-- Bottom Tool Tray -->
+      <footer class="tool-tray" id="tool-tray">
+        <button id="tool-lineScan" class="tool-btn active" data-tool="lineScan">
+          <span class="tool-icon">🔦</span>
+          <span class="tool-name">懐中電灯</span>
+          <span id="badge-lineScan" class="tool-badge">横 →</span>
+        </button>
+
+        <button id="tool-areaScan" class="tool-btn" data-tool="areaScan">
+          <span class="tool-icon">🔮</span>
+          <span class="tool-name">水晶 3×3</span>
+          <span id="badge-areaScan" class="tool-badge">×0</span>
+        </button>
+
+        <button id="tool-stake" class="tool-btn danger-tool" data-tool="stake">
+          <span class="tool-icon">🔨</span>
+          <span class="tool-name">破魔の杭</span>
+          <span id="badge-stake" class="tool-badge">×4</span>
+        </button>
+
+        <button id="tool-salt" class="tool-btn salt-tool" data-tool="salt">
+          <span class="tool-icon">🧂</span>
+          <span class="tool-name">盛り塩</span>
+          <span id="badge-salt" class="tool-badge">×0</span>
+        </button>
+
+        <button id="tool-memo" class="tool-btn memo-tool" data-tool="memo">
+          <span class="tool-icon">✎</span>
+          <span class="tool-name">メモ</span>
+          <span id="badge-memo" class="tool-badge">？ / ×</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="alert"></div>
+
+    <!-- Loadout Modal (Stage 2 & 3) -->
+    <div id="loadout-modal" class="modal-backdrop hidden">
+      <div class="modal-card loadout-card">
+        <div class="modal-head">
+          <div>
+            <span id="loadout-stage-num" class="modal-kicker">第二怪</span>
+            <h3 id="loadout-stage-title">くねくね</h3>
+          </div>
+          <button id="btn-close-loadout" class="icon-btn" aria-label="閉じる">✕</button>
+        </div>
+        <p id="loadout-brief" class="modal-desc"></p>
+
+        <div class="loadout-base-info">
+          <span>基本装備：🔦 懐中電灯 ∞</span>
+          <span id="loadout-base-stake">🔨 杭 ×3</span>
+        </div>
+
+        <div class="loadout-slots-header">
+          <span>追加持ち込み枠</span>
+          <strong id="loadout-slot-count">3 / 3</strong>
+        </div>
+        <div id="loadout-controls" class="loadout-controls"></div>
+
+        <div class="loadout-total-row" id="loadout-total-row"></div>
+
+        <div class="modal-actions">
+          <button id="btn-loadout-start" class="horror-btn primary-btn">▶ この装備で調査開始</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>調査の手引き</h3>
+          <button id="btn-close-help" class="icon-btn" aria-label="閉じる">✕</button>
+        </div>
+        <ul class="help-list">
+          <li><strong>🔦 懐中電灯（∞）</strong>：縦または横1列を走査。未破壊の呪術具の数を <code>0</code> / <code>1</code> / <code>2+</code> で検知します。選択中にもう一度タップで縦横を反転。行・列の見出しをタップしても走査できます。</li>
+          <li><strong>🔮 霊感水晶（3×3）</strong>：指定マス周囲3×3範囲の未破壊数を <code>◆0〜</code> で検知します。</li>
+          <li><strong>🔨 破魔の杭</strong>：1マスに打ち込み破壊。外れるとターンと杭を消費し、そのマスは安全確定します。</li>
+          <li><strong>🧂 盛り塩</strong>：ターン消費なしで結界を展開。次の2回の行動中、レーダーの上昇を止めます。</li>
+          <li><strong>✎ メモ</strong>：怪しいマスに <code>？</code> や <code>×</code> を記せます（右クリック／長押しでも切替可能）。</li>
+          <li><strong>自動暗転・消去法</strong>：反応が <code>0</code> の範囲や破壊後に残り <code>0</code> の列は自動で暗くなります。また行・列の反応合計が残り呪術具数と一致した場合や残り1列になった場合も自動で確定されます。</li>
+        </ul>
+        <button id="btn-help-ok" class="horror-btn primary-btn">閉じる</button>
+      </div>
+    </div>
+
+    <!-- Game Over Cut-In Overlay -->
+    <div id="gameover-cutin" class="cutin-overlay hidden" aria-hidden="true">
+      <video id="cutin-video" class="cutin-video hidden" muted playsinline preload="auto"></video>
+      <div id="cutin-img-wrap" class="cutin-img-wrap hidden">
+        <img id="cutin-img" src="" alt="怪異" class="cutin-img" />
+      </div>
+      <div class="cutin-vignette"></div>
+      <div class="cutin-quote" id="cutin-quote"></div>
+    </div>
+
+    <!-- Result Modal (Clear / Game Over) -->
+    <div id="result-modal" class="modal-backdrop hidden">
+      <div class="modal-card result-card">
+        <div id="result-tag" class="result-tag">除霊完了</div>
+        <h3 id="result-title">きさらぎ駅</h3>
+        <p id="result-quote" class="result-quote"></p>
+
+        <div id="result-stats" class="result-stats"></div>
+
+        <div class="modal-actions stacked">
+          <button id="btn-result-next" class="horror-btn primary-btn hidden">▶ 次の怪異へ</button>
+          <button id="btn-result-retry" class="horror-btn secondary-btn">↻ もう一度調査する</button>
+          <button id="btn-result-inspect" class="horror-btn ghost-btn hidden">盤面の答えを確認する</button>
+          <button id="btn-result-stages" class="horror-btn ghost-btn">怪異一覧へ戻る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./ytgame-wrapper.js"></script>
+  <script src="./stages.js?v=4"></script>
+  <script src="./sound.js?v=1"></script>
+  <script src="./game.js?v=3"></script>
+</body>
+</html>
