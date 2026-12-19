@@ -218,8 +218,8 @@
         return;
       }
       if (this.activeScene === "gameover") {
-        this.droneGain.gain.setTargetAtTime(0.02, now, 0.1);
-        this.roomGain.gain.setTargetAtTime(0.05, now, 0.15);
+        this.droneGain.gain.setTargetAtTime(0.0001, now, 0.04);
+        this.roomGain.gain.setTargetAtTime(0.0001, now, 0.04);
         return;
       }
 
@@ -1069,20 +1069,7 @@
       g.connect(this.compressor);
       src.start(now);
 
-      // Subtle low shock thump underneath the scream onset
-      const boom = ctx.createOscillator();
-      const boomG = ctx.createGain();
-      boom.type = "sine";
-      boom.frequency.setValueAtTime(118, now);
-      boom.frequency.exponentialRampToValueAtTime(34, now + 0.42);
-      boomG.gain.setValueAtTime(0.28, now);
-      boomG.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-      boom.connect(boomG);
-      boomG.connect(this.compressor);
-      boom.start(now);
-      boom.stop(now + 0.52);
-
-      this._gameoverNodes.push(src, g, boom, boomG);
+      this._gameoverNodes.push(src, g);
       return true;
     },
 
@@ -1095,58 +1082,13 @@
       }
     },
 
-    playGameOver(profile) {
+    playGameOver() {
       this.unlock();
       this.cancelGameOver();
-      this._vibrate([60, 120, 80]);
 
       if (!this.enabled || !this.ctx) return;
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
 
-      // Phase 1 (0.0s -> 1.72s): eerie suspense riser building dread before scream
-      const riserStart = now + 0.08;
-      const riserEnd = now + 1.72;
-      const riserOsc = ctx.createOscillator();
-      const riserOsc2 = ctx.createOscillator();
-      const riserFilter = ctx.createBiquadFilter();
-      const riserGain = ctx.createGain();
-
-      riserOsc.type = "sawtooth";
-      riserOsc2.type = "triangle";
-      riserOsc.frequency.setValueAtTime(68, riserStart);
-      riserOsc.frequency.exponentialRampToValueAtTime(320, riserEnd);
-      riserOsc2.frequency.setValueAtTime(71.5, riserStart);
-      riserOsc2.frequency.exponentialRampToValueAtTime(342, riserEnd);
-
-      riserFilter.type = "lowpass";
-      riserFilter.frequency.setValueAtTime(180, riserStart);
-      riserFilter.frequency.exponentialRampToValueAtTime(1800, riserEnd);
-
-      riserGain.gain.setValueAtTime(0.0001, riserStart);
-      riserGain.gain.exponentialRampToValueAtTime(0.16, riserEnd - 0.04);
-      riserGain.gain.exponentialRampToValueAtTime(0.0001, riserEnd + 0.05);
-
-      riserOsc.connect(riserFilter);
-      riserOsc2.connect(riserFilter);
-      riserFilter.connect(riserGain);
-      riserGain.connect(this.compressor);
-      riserOsc.start(riserStart);
-      riserOsc2.start(riserStart);
-      riserOsc.stop(riserEnd + 0.08);
-      riserOsc2.stop(riserEnd + 0.08);
-      this._gameoverNodes.push(riserOsc, riserOsc2, riserFilter, riserGain);
-
-      if (profile === "hasshaku") {
-        const poTimer = setTimeout(() => {
-          if (this.enabled && this.ctx && this.ctx.state === "running") {
-            this._playPoVoice(1.0);
-          }
-        }, 420);
-        this._gameoverTimers.push(poTimer);
-      }
-
-      // Phase 2 (~1.75s onset, peaking right at 2.0s!): extracted Flow scream MP3 (synth fallback)
+      // Pure silence (0.0s -> 1.75s) -> sudden scream ONLY peaking right at 2.0s climax
       const screamTimer = setTimeout(() => {
         this._vibrate([150, 35, 220, 40, 280]);
         if (this.enabled && this.ctx && this.ctx.state === "running") {
