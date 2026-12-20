@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>霊掃 参（れいそう・さん） / REISO III — 空間照合</title>
+  <meta name="description" content="N×N盤面にピンを配置し、H（完全一致）とB（縦横一致）で呪術具を暴く空間ヒット＆ブロー・ホラーパズル。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230a0708'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='none' stroke='%23d97706' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='30' text-anchor='middle' fill='%23efe7da' font-family='serif' font-weight='700'%3E%E5%8F%82%3C/text%3E%3C/svg%3E" />
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="./style.css?v=1" />
+</head>
+<body data-threat="low">
+  <div id="app">
+    <!-- Atmospheric Horror Overlays -->
+    <div class="vhs-scanlines" aria-hidden="true"></div>
+    <div class="vhs-noise" aria-hidden="true"></div>
+    <div class="ambient-grain" aria-hidden="true"></div>
+    <div id="threat-vignette" class="threat-vignette" aria-hidden="true"></div>
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+
+    <!-- 1. Title Screen -->
+    <section id="title-screen" class="screen title-screen">
+      <div class="title-bg" style="background-image: url('../reiso/assets/title_bg.webp');"></div>
+      <div class="title-fog fog-a" aria-hidden="true"></div>
+      <div class="title-fog fog-b" aria-hidden="true"></div>
+      <div class="title-shade" aria-hidden="true"></div>
+      <div class="title-frame" aria-hidden="true"></div>
+
+      <div class="top-float-controls">
+        <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+          <span class="mute-icon">🔊</span>
+        </button>
+      </div>
+
+      <div class="title-content">
+        <div class="title-dossier-tag">
+          <span class="seal-dot" aria-hidden="true"></span>
+          <span>機密空間照合 — tocoon PRESENTS</span>
+          <span class="seal-dot" aria-hidden="true"></span>
+        </div>
+
+        <h1 class="main-logo" aria-label="霊掃 参 空間照合">
+          <img
+            class="logo-img"
+            src="../reiso/assets/logo_reiso.webp?v=1"
+            alt="霊掃"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span class="logo-fallback" style="display:none;">
+            <span class="logo-kanji">霊掃</span>
+          </span>
+          <span class="logo-san-badge">参</span>
+        </h1>
+        <p class="logo-en">REISO III — SPATIAL HIT &amp; BLOW</p>
+
+        <div class="title-rules">
+          <div class="rules-label">照合心得</div>
+          <p>一、盤面にK本のピンを置き一斉照合。</p>
+          <p>二、Hは完全一致、Bは同じ縦横に正解。</p>
+          <p>三、履歴タップで過去配置を透かし表示。</p>
+        </div>
+
+        <button id="btn-to-stages" class="horror-btn primary-btn title-cta">
+          <span class="btn-seal-mark" aria-hidden="true">参</span>
+          <span>空間照合へ</span>
+        </button>
+        <div class="headphone-note">🎧 ヘッドホン着用・音量ON推奨</div>
+        <div class="title-copy">&copy; 2026 tocoon</div>
+      </div>
+    </section>
+
+    <!-- 2. Stage Select Screen -->
+    <section id="stage-screen" class="screen stage-screen hidden">
+      <header class="sub-header">
+        <button id="btn-back-title" class="icon-btn" aria-label="タイトルへ戻る">←</button>
+        <div class="sub-header-title">
+          <span class="sub-kicker">機密空間照合 — 参</span>
+          <h2>怪異一覧</h2>
+        </div>
+        <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+          <span class="mute-icon">🔊</span>
+        </button>
+      </header>
+
+      <div class="stage-scroll">
+        <p class="stage-lead">現場を選び、縦横の H / B 反応から全箇所を当てろ。</p>
+        <div id="stage-list" class="stage-list"></div>
+
+        <div class="upcoming-box">
+          <div class="upcoming-title">封鎖案件（全10怪異・順次開示予定）</div>
+          <ul id="upcoming-list" class="upcoming-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Play Screen -->
+    <section id="play-screen" class="screen play-screen hidden">
+      <!-- Top Bar -->
+      <header class="play-hud-top">
+        <button id="btn-exit-stage" class="icon-btn" title="怪異一覧へ" aria-label="怪異一覧へ">←</button>
+        <div class="play-stage-info">
+          <span id="hud-stage-num" class="hud-stage-num">第一怪</span>
+          <span id="hud-stage-title" class="hud-stage-title">きさらぎ駅</span>
+        </div>
+        <div class="hud-top-actions">
+          <button id="btn-help" class="icon-btn" title="遊び方" aria-label="遊び方">?</button>
+          <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
+            <span class="mute-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Analog EMF-II Detector Bezel -->
+      <div class="radar-panel" id="radar-panel">
+        <span class="rivet rivet-tl" aria-hidden="true"></span>
+        <span class="rivet rivet-tr" aria-hidden="true"></span>
+        <span class="rivet rivet-bl" aria-hidden="true"></span>
+        <span class="rivet rivet-br" aria-hidden="true"></span>
+
+        <div class="radar-main">
+          <div class="emf-head">
+            <span class="emf-tag">EMF-II</span>
+            <div class="emf-leds" id="emf-leds" aria-label="危険度レベル">
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+              <span class="led"></span>
+            </div>
+            <span id="threat-label" class="threat-label">静寂</span>
+          </div>
+          <div class="emf-scope-wrap">
+            <canvas id="emf-canvas" width="320" height="34"></canvas>
+            <div class="emf-glass-glare" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="radar-stats">
+          <div class="stat-box">
+            <span class="stat-label">照合盤面</span>
+            <span id="hud-spec" class="stat-val">4×4 / 2</span>
+          </div>
+          <div id="hud-gimmick-pill" class="gimmick-status-pill">蛍光灯不安定</div>
+        </div>
+      </div>
+
+      <!-- Compact Log Strip -->
+      <div class="log-strip" id="log-strip">
+        <span id="log-text">盤面にピンを置いて照合せよ。</span>
+      </div>
+
+      <!-- Interactive History Strip -->
+      <div class="history-bar" id="history-bar">
+        <span class="history-bar-label">履歴</span>
+        <div id="history-chips" class="history-chips">
+          <span class="history-bar-empty">タップで過去配置を透かし表示</span>
+        </div>
+      </div>
+
+      <!-- N×N Spatial Blueprint Board -->
+      <div class="board-wrap">
+        <div id="board-frame" class="board-frame">
+          <span class="bp-corner bp-tl" aria-hidden="true"></span>
+          <span class="bp-corner bp-tr" aria-hidden="true"></span>
+          <span class="bp-corner bp-bl" aria-hidden="true"></span>
+          <span class="bp-corner bp-br" aria-hidden="true"></span>
+          <div id="board-grid" class="board-grid"></div>
+        </div>
+      </div>
+
+      <!-- Board Action Row -->
+      <div id="board-actions" class="board-actions">
+        <div id="mode-indicator" class="mode-indicator">ピン配置 (0/2)</div>
+        <div class="action-btns">
+          <button id="btn-copy-prev" class="compact-btn" type="button" disabled>前回</button>
+          <button id="btn-clear-pins" class="compact-btn" type="button">消去</button>
+          <button id="tool-memo" class="compact-btn memo-pill" type="button" data-tool="memo">✎ メモ</button>
+          <button id="btn-submit" class="horror-btn primary-btn submit-btn" type="button" disabled>
+            <span class="btn-seal-mark" aria-hidden="true">封</span>
+            <span>照合する</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Exorcism Skills Tray (0-turn pre-chant, max 1/turn) -->
+      <nav class="tool-tray" id="skill-tray" aria-label="除霊スキル">
+        <button id="skill-flashlight" class="tool-btn" data-skill="flashlight" type="button">
+          <span class="tool-icon">
+            <img src="../reiso/assets/icons/tool_flashlight.webp?v=1" alt="懐中電灯" onerror="this.replaceWith(document.createTextNode('🔦'))" />
+          </span>
+          <span class="tool-name">懐中電灯</span>
+          <span class="tool-badge" id="badge-flashlight">×1</span>
+        </button>
+        <button id="skill-rosary" class="tool-btn" data-skill="rosary" type="button">
+          <span class="tool-icon">
+            <img src="../reiso/assets/icons/tool_rosary.webp?v=1" alt="ロザリオ" onerror="this.replaceWith(document.createTextNode('✝'))" />
+          </span>
+          <span class="tool-name">ロザリオ</span>
+          <span class="tool-badge" id="badge-rosary">×0</span>
+        </button>
+        <button id="skill-barrier" class="tool-btn" data-skill="barrier" type="button">
+          <span class="tool-icon">
+            <img src="../reiso/assets/icons/tool_barrier.webp?v=1" alt="結界石" onerror="this.replaceWith(document.createTextNode('石'))" />
+          </span>
+          <span class="tool-name">結界石</span>
+          <span class="tool-badge" id="badge-barrier">×0</span>
+        </button>
+        <button id="skill-crystal" class="tool-btn" data-skill="crystal" type="button">
+          <span class="tool-icon">
+            <img src="../reiso/assets/icons/tool_crystal.webp?v=1" alt="霊感水晶" onerror="this.replaceWith(document.createTextNode('珠'))" />
+          </span>
+          <span class="tool-name">水晶</span>
+          <span class="tool-badge" id="badge-crystal">×0</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Stage Intro Banner -->
+    <div id="stage-intro-banner" class="stage-intro-banner hidden" role="status" aria-live="polite">
+      <div class="stage-intro-card">
+        <div class="intro-kicker">機密空間照合</div>
+        <div id="stage-intro-title" class="intro-title">第一怪 きさらぎ駅</div>
+        <div class="intro-rule" aria-hidden="true"></div>
+        <div id="stage-intro-gimmick" class="intro-gimmick">蛍光灯の不安定な明滅</div>
+        <div class="intro-skip">タップでスキップ</div>
+      </div>
+    </div>
+
+    <!-- Toast Notification (anchored cleanly above skill tray) -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Loadout Modal -->
+    <div id="loadout-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loadout-stage-title">
+      <div class="modal-card loadout-card">
+        <div class="modal-head">
+          <div>
+            <div id="loadout-stage-num" class="modal-kicker">第二怪</div>
+            <h3 id="loadout-stage-title">くねくね</h3>
+          </div>
+          <button id="btn-close-loadout" class="icon-btn" aria-label="閉じる">✕</button>
+        </div>
+
+        <p id="loadout-brief" class="modal-brief"></p>
+
+        <div class="loadout-slot-bar">
+          <span>持ち込み枠（1手につき1種・0ターン発動）</span>
+          <strong id="loadout-slot-count">0 / 2</strong>
+        </div>
+
+        <div id="loadout-controls" class="loadout-controls"></div>
+
+        <div id="loadout-total-row" class="loadout-total-row"></div>
+
+        <div class="modal-actions">
+          <button id="btn-loadout-start" class="horror-btn primary-btn full-btn">
+            <span class="btn-seal-mark" aria-hidden="true">封</span>
+            <span>現場へ入る</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card help-card">
+        <div class="modal-head">
+          <div>
+            <div class="modal-kicker">空間照合手引</div>
+            <h3 id="help-title">遊び方（N×N HIT &amp; BLOW）</h3>
+          </div>
+          <button id="btn-close-help" class="icon-btn" aria-label="閉じる">✕</button>
+        </div>
+
+        <div class="help-section">
+          <h4>基本ルール</h4>
+          <p>N×N盤面に呪術具があると思うマスへピンをK本置き、「照合する」で一斉判定。全箇所をHITさせれば除霊完了です。</p>
+          <ul class="help-list">
+            <li><strong class="txt-hit">H（HIT）</strong>：ピンを置いたマスに正解がある完全一致の数。</li>
+            <li><strong class="txt-blow">B（BLOW）</strong>：正解と同じ<strong>縦または横の列</strong>にある惜しいピンの数。</li>
+            <li><strong>履歴ゴースト</strong>：上部の履歴チップ（<code>#1</code>等）をタップすると、その時のピンと縦横ラインを盤面に透かし表示。</li>
+            <li><strong>前回コピー</strong>：<code>前回</code> ボタンで直前のピンを戻し、1本だけスライドさせやすい。</li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <h4>除霊スキル（手番消費なし・1手につき1回）</h4>
+          <ul class="help-list">
+            <li><strong>懐中電灯</strong>：行・列の見出しをタップし、有無（有／×）を透視。</li>
+            <li><strong>ロザリオ</strong>：即座に安全な空マスを4箇所除外し、履歴の濃霧も晴らす。</li>
+            <li><strong>結界石</strong>：直前のピン1本を検証し、HIT確定／BLOW／外れを暴く。</li>
+            <li><strong>霊感水晶</strong>：即座に未発見の呪術具1箇所を封印確定（最大1個・霧も晴らす）。</li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <h4>怪異ごとの異変</h4>
+          <ul class="help-list">
+            <li><strong>きさらぎ駅</strong>：危険度に応じて蛍光灯が激しく明滅。</li>
+            <li><strong>くねくね</strong>：3手目以降に古い履歴が濃霧で隠れる。0H0BやB過多で視線歪み。</li>
+            <li><strong>八尺様</strong>：3手ごとに「ぽ…ぽ…」で未確定の1行または1列が1手封印。</li>
+          </ul>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-help-ok" class="horror-btn primary-btn full-btn">了解</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Cut-in -->
+    <div id="gameover-cutin" class="gameover-cutin hidden" aria-live="assertive">
+      <video id="cutin-video" class="cutin-video hidden" muted playsinline preload="auto"></video>
+      <div id="cutin-img-wrap" class="cutin-img-wrap hidden">
+        <img id="cutin-img" class="cutin-img" alt="" />
+      </div>
+      <div class="cutin-vignette" aria-hidden="true"></div>
+      <div class="cutin-quote" id="cutin-quote"></div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-card result-card">
+        <div id="result-tag" class="result-tag">除霊完了</div>
+        <h3 id="result-title">きさらぎ駅</h3>
+        <p id="result-quote" class="result-quote"></p>
+
+        <div id="result-answer" class="result-answer hidden"></div>
+        <div id="result-stats" class="result-stats"></div>
+
+        <div class="modal-actions stacked">
+          <button id="btn-result-next" class="horror-btn primary-btn hidden">▶ 次の怪異へ</button>
+          <button id="btn-result-retry" class="horror-btn secondary-btn">↻ もう一度照合する</button>
+          <button id="btn-result-inspect" class="horror-btn ghost-btn hidden">盤面の答えを確認する</button>
+          <button id="btn-result-stages" class="horror-btn ghost-btn">怪異一覧へ戻る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./ytgame-wrapper.js"></script>
+  <script src="./stages.js?v=1"></script>
+  <script src="./sound.js?v=1"></script>
+  <script src="./game.js?v=1"></script>
+</body>
+</html>
