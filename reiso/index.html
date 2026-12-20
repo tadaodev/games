@@ -5,22 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>霊掃（れいそう） / REISO — tocoon</title>
   <meta name="description" content="一歩も動けない暗闇のフロアで、心霊レーダーを頼りに呪術具を推理・破壊しきるターン制ホラーパズル。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230a0708'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='none' stroke='%23b82525' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23efe7da' font-family='serif' font-weight='700'%3E%E9%9C%8A%3C/text%3E%3C/svg%3E" />
   <!-- YouTube Playables SDK (gracefully ignored when offline / standalone) -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body data-threat="low">
   <div id="app">
     <!-- Atmospheric Horror Overlays -->
     <div class="vhs-scanlines" aria-hidden="true"></div>
     <div class="vhs-noise" aria-hidden="true"></div>
+    <div class="ambient-grain" aria-hidden="true"></div>
     <div id="threat-vignette" class="threat-vignette" aria-hidden="true"></div>
     <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
 
     <!-- 1. Title Screen -->
     <section id="title-screen" class="screen title-screen">
       <div class="title-bg" style="background-image: url('./assets/title_bg.webp');"></div>
-      <div class="title-shade"></div>
+      <div class="title-fog fog-a" aria-hidden="true"></div>
+      <div class="title-fog fog-b" aria-hidden="true"></div>
+      <div class="title-shade" aria-hidden="true"></div>
+      <div class="title-frame" aria-hidden="true"></div>
 
       <div class="top-float-controls">
         <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
@@ -29,20 +34,38 @@
       </div>
 
       <div class="title-content">
-        <div class="brand-line">tocoon PRESENTS</div>
-        <h1 class="main-logo" aria-label="霊掃 れいそう">
-          <span class="logo-kanji">霊掃</span>
-          <span class="logo-kana">れ い そ う</span>
-        </h1>
-        <p class="logo-en">REISO — HORROR DEDUCTION PUZZLE</p>
-
-        <div class="title-rules">
-          <p>一、この場から一歩も動くことはできない。</p>
-          <p>二、懐中電灯は何回か使うと電池が切れる。除霊具を駆使して呪術具をすべて砕け。</p>
-          <p>三、心霊レーダーが振り切れた時、それはすぐ後ろにいる。</p>
+        <div class="title-dossier-tag">
+          <span class="seal-dot" aria-hidden="true"></span>
+          <span>機密調査記録 — tocoon PRESENTS</span>
+          <span class="seal-dot" aria-hidden="true"></span>
         </div>
 
-        <button id="btn-to-stages" class="horror-btn primary-btn">▶ 調査を始める</button>
+        <h1 class="main-logo" aria-label="霊掃 れいそう">
+          <img
+            class="logo-img"
+            src="./assets/logo_reiso.webp?v=1"
+            alt="霊掃"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span class="logo-fallback" style="display:none;">
+            <span class="logo-kanji">霊掃</span>
+            <span class="logo-hanko" aria-hidden="true">印</span>
+          </span>
+          <span class="logo-kana">れ い そ う</span>
+        </h1>
+        <p class="logo-en">REISO — SURVIVAL HORROR DEDUCTION</p>
+
+        <div class="title-rules">
+          <div class="rules-label">調査心得</div>
+          <p>一、この場から一歩も動くことはできない。</p>
+          <p>二、懐中電灯の電池には限りあり。呪術具を砕け。</p>
+          <p>三、レーダーが振り切れた時、それは後ろにいる。</p>
+        </div>
+
+        <button id="btn-to-stages" class="horror-btn primary-btn title-cta">
+          <span class="btn-seal-mark" aria-hidden="true">封</span>
+          <span>調査を始める</span>
+        </button>
         <div class="headphone-note">🎧 ヘッドホン着用・音量ON推奨</div>
         <div class="title-copy">&copy; 2026 tocoon</div>
       </div>
@@ -53,7 +76,7 @@
       <header class="sub-header">
         <button id="btn-back-title" class="icon-btn" aria-label="タイトルへ戻る">←</button>
         <div class="sub-header-title">
-          <span class="sub-kicker">心霊調査記録</span>
+          <span class="sub-kicker">機密調査記録</span>
           <h2>怪異一覧</h2>
         </div>
         <button class="icon-btn btn-mute" title="音量切替" aria-label="音量切替">
@@ -62,11 +85,11 @@
       </header>
 
       <div class="stage-scroll">
-        <p class="stage-lead">調査する怪異を選んでください。第一怪は即開始できます。</p>
+        <p class="stage-lead">調査記録を選択せよ。各地点に固有の怪異現象あり。</p>
         <div id="stage-list" class="stage-list"></div>
 
         <div class="upcoming-box">
-          <div class="upcoming-title">全10怪異・順次公開予定</div>
+          <div class="upcoming-title">封鎖案件（全10怪異・順次開示予定）</div>
           <ul id="upcoming-list" class="upcoming-list"></ul>
         </div>
       </div>
@@ -89,28 +112,44 @@
         </div>
       </header>
 
-      <!-- EMF Radar Meter -->
+      <!-- Analog EMF Detector Bezel -->
       <div class="radar-panel" id="radar-panel">
-        <div class="radar-left">
-          <div class="radar-label-row">
-            <span class="emf-tag">EMF</span>
-            <div id="emf-leds" class="emf-leds" aria-label="危険度ランプ">
-              <span class="led"></span>
-              <span class="led"></span>
-              <span class="led"></span>
-              <span class="led"></span>
-              <span class="led"></span>
+        <span class="rivet rivet-tl" aria-hidden="true"></span>
+        <span class="rivet rivet-tr" aria-hidden="true"></span>
+        <span class="rivet rivet-bl" aria-hidden="true"></span>
+        <span class="rivet rivet-br" aria-hidden="true"></span>
+
+        <div class="radar-top-row">
+          <div class="radar-left">
+            <div class="radar-label-row">
+              <span class="emf-tag">EMF-II</span>
+              <div id="emf-leds" class="emf-leds" aria-label="危険度ランプ">
+                <span class="led"></span>
+                <span class="led"></span>
+                <span class="led"></span>
+                <span class="led"></span>
+                <span class="led"></span>
+              </div>
+              <span id="threat-label" class="threat-label">静寂</span>
             </div>
-            <span id="threat-label" class="threat-label">静寂</span>
+            <div class="emf-scope">
+              <div class="emf-scale" aria-hidden="true"></div>
+              <canvas id="emf-canvas" width="240" height="36"></canvas>
+              <div class="crt-glare" aria-hidden="true"></div>
+            </div>
           </div>
-          <canvas id="emf-canvas" width="240" height="36"></canvas>
+
+          <div class="radar-stats">
+            <div class="stat-box">
+              <span class="stat-k">残呪具</span>
+              <span id="hud-curses" class="stat-v curse-v">2</span>
+            </div>
+          </div>
         </div>
 
-        <div class="radar-stats">
-          <div class="stat-box">
-            <span class="stat-k">残り呪術具</span>
-            <span id="hud-curses" class="stat-v curse-v">2</span>
-          </div>
+        <div class="radar-sub-row">
+          <span class="radar-model-code">UNIT-04 / NO-STEP</span>
+          <span id="hud-gimmick-pill" class="hud-gimmick-pill">観測中</span>
         </div>
       </div>
 
@@ -119,9 +158,13 @@
         <span id="log-text">懐中電灯で列を照らし、呪術具の気配を探れ。</span>
       </div>
 
-      <!-- Floor Map Grid -->
-      <div class="board-area">
+      <!-- Floor Map Blueprint Grid -->
+      <div class="board-area" id="board-wrap">
         <div class="board-frame" id="board-frame">
+          <span class="board-corner bc-tl" aria-hidden="true"></span>
+          <span class="board-corner bc-tr" aria-hidden="true"></span>
+          <span class="board-corner bc-bl" aria-hidden="true"></span>
+          <span class="board-corner bc-br" aria-hidden="true"></span>
           <div id="board-grid" class="board-grid"></div>
         </div>
         <div class="board-hint-row">
@@ -130,39 +173,61 @@
         </div>
       </div>
 
-      <!-- Bottom Tool Tray (5 Exorcism Tools) -->
+      <!-- Bottom Exorcism Kit Tray (5 Physical Slots) -->
       <footer class="tool-tray" id="tool-tray">
         <button id="tool-lineScan" class="tool-btn active" data-tool="lineScan">
-          <span class="tool-icon">🔦</span>
+          <span class="tool-icon">
+            <img src="./assets/icons/tool_flashlight.webp?v=1" alt="懐中電灯" onerror="this.replaceWith(document.createTextNode('🔦'))" />
+          </span>
           <span class="tool-name">懐中電灯</span>
           <span id="badge-lineScan" class="tool-badge">横 →</span>
         </button>
 
         <button id="tool-areaScan" class="tool-btn" data-tool="areaScan">
-          <span class="tool-icon">🔮</span>
+          <span class="tool-icon">
+            <img src="./assets/icons/tool_crystal.webp?v=1" alt="霊感水晶" onerror="this.replaceWith(document.createTextNode('🔮'))" />
+          </span>
           <span class="tool-name">水晶 3×3</span>
           <span id="badge-areaScan" class="tool-badge">×0</span>
         </button>
 
         <button id="tool-rosary" class="tool-btn rosary-tool" data-tool="rosary">
-          <span class="tool-icon">✝️</span>
+          <span class="tool-icon">
+            <img src="./assets/icons/tool_rosary.webp?v=1" alt="ロザリオ" onerror="this.replaceWith(document.createTextNode('✝️'))" />
+          </span>
           <span class="tool-name">ロザリオ</span>
           <span id="badge-rosary" class="tool-badge">×0</span>
         </button>
 
         <button id="tool-barrier" class="tool-btn barrier-tool" data-tool="barrier">
-          <span class="tool-icon">🪨</span>
+          <span class="tool-icon">
+            <img src="./assets/icons/tool_barrier.webp?v=1" alt="結界石" onerror="this.replaceWith(document.createTextNode('🪨'))" />
+          </span>
           <span class="tool-name">結界石</span>
           <span id="badge-barrier" class="tool-badge">×0</span>
         </button>
 
         <button id="tool-stake" class="tool-btn danger-tool" data-tool="stake">
-          <span class="tool-icon">🔨</span>
+          <span class="tool-icon">
+            <img src="./assets/icons/tool_stake.webp?v=1" alt="破魔の杭" onerror="this.replaceWith(document.createTextNode('🔨'))" />
+          </span>
           <span class="tool-name">破魔の杭</span>
           <span id="badge-stake" class="tool-badge">×4</span>
         </button>
       </footer>
     </section>
+
+    <!-- Stage Intro Banner (Cinematic Case-File Opening) -->
+    <div id="stage-intro-banner" class="stage-intro-banner hidden" role="button" tabindex="0" aria-label="記録開始バナー（タップでスキップ）">
+      <div class="intro-sheet">
+        <div class="intro-stamp" aria-hidden="true">極秘</div>
+        <div class="intro-kicker">機密調査記録・展開</div>
+        <h2 id="stage-intro-title" class="intro-title">第一怪 きさらぎ駅</h2>
+        <div class="intro-divider" aria-hidden="true"></div>
+        <p id="stage-intro-gimmick" class="intro-gimmick">異常現象：蛍光灯点滅</p>
+        <span class="intro-skip">タップでスキップ</span>
+      </div>
+    </div>
 
     <!-- Toast Notification -->
     <div id="toast" class="toast hidden" role="alert"></div>
@@ -180,8 +245,8 @@
         <p id="loadout-brief" class="modal-desc"></p>
 
         <div class="loadout-base-info">
-          <span>基本装備：🔦 懐中電灯（電池あり）</span>
-          <span id="loadout-base-stake">🔨 杭 ×4</span>
+          <span>基本装備：懐中電灯（電池あり）</span>
+          <span id="loadout-base-stake">破魔の杭 ×4</span>
         </div>
 
         <div class="loadout-slots-header">
@@ -202,16 +267,28 @@
     <div id="help-modal" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>調査の手引き</h3>
+          <div>
+            <span class="modal-kicker">調査手引き・取扱注意</span>
+            <h3>除霊具と怪異現象</h3>
+          </div>
           <button id="btn-close-help" class="icon-btn" aria-label="閉じる">✕</button>
         </div>
+
+        <div class="help-section-title">怪異ごとの固有現象</div>
+        <ul class="help-list help-gimmick-list">
+          <li><strong>第一怪 きさらぎ駅（蛍光灯点滅）</strong>：怪異が近づくほど蛍光灯の明滅と唸り・振動が激しくなる。焦らず列を絞れ。</li>
+          <li><strong>第二怪 くねくね（濃霧と視線）</strong>：盤面に濃霧マスが発生し、懐中電灯は霧を透せない（数値末尾に <code>~</code> 表示）。水晶・ロザリオ・結界石・杭で霧を晴らせる。反応のある列の<strong>隣</strong>を同じ向きで連続照射すると「視線」の歪み・追加手数消費が発生する。</li>
+          <li><strong>第三怪 八尺様（ぽ…ぽ…妨害と深森外周）</strong>：3手ごとに1行または1列が1手だけ妨害され走査不可になる。7×7の<strong>外周（深森）</strong>で杭を外すと枝を折り、2手分接近を許してしまう。</li>
+        </ul>
+
+        <div class="help-section-title">計器と除霊具</div>
         <ul class="help-list">
           <li><strong>心霊レーダー</strong>：残り手数の数字は表示されません。波形・5段階ランプ・鼓動音から接近を察知してください。<strong>「すぐ後ろにいる」</strong>が最後の1手です。</li>
-          <li><strong>🔦 懐中電灯</strong>：縦または横1列を走査。<strong>何回か使うと電池が切れます</strong>（残量は見えませんが、切れかけると明かりが弱まります）。再タップで縦横切替・見出しタップ可。</li>
-          <li><strong>🔮 霊感水晶（3×3）</strong>：指定マス周囲3×3範囲の未破壊数を <code>◆0〜</code> で検知（1手消費）。</li>
-          <li><strong>✝️ ロザリオ</strong>：指定マスの<strong>縦1列＋横1列</strong>を1手で同時に貫通走査します。</li>
-          <li><strong>🪨 結界石</strong>：対角の2マスを指定して四隅に結界を展開（<strong>2手消費</strong>）。範囲内の数を <code>□0〜</code> で検知し、<code>0</code> なら内側・残り全数なら<strong>外側</strong>を自動暗転します。</li>
-          <li><strong>🔨 破魔の杭</strong>：1マスに打ち込み破壊。外れると手数と杭を消費し、そのマスは安全確定します。</li>
+          <li><strong>懐中電灯</strong>：縦または横1列を走査。<strong>何回か使うと電池が切れます</strong>（残量は見えませんが、切れかけると <code>⚠</code> 警告が出て明かりが弱まります）。再タップで縦横切替・見出しタップ可。</li>
+          <li><strong>霊感水晶（3×3）</strong>：指定マス周囲3×3範囲の未破壊数を <code>◆0〜</code> で検知（1手消費・霧を晴らす）。</li>
+          <li><strong>ロザリオ</strong>：指定マスの<strong>縦1列＋横1列</strong>を1手で同時に貫通走査します（霧を晴らす）。</li>
+          <li><strong>結界石</strong>：対角の2マスを指定して四隅に結界を展開（<strong>2手消費</strong>）。範囲内の数を <code>□0〜</code> で検知し、<code>0</code> なら内側・残り全数なら<strong>外側</strong>を自動暗転します（霧を晴らす）。</li>
+          <li><strong>破魔の杭</strong>：1マスに打ち込み破壊。外れると手数と杭を消費し、そのマスは安全確定します（八尺様の外周は2手消費）。</li>
           <li><strong>✎ メモ</strong>：怪しいマスに <code>？</code> や <code>×</code> を記せます（右クリック／長押しでも切替可能）。</li>
         </ul>
         <button id="btn-help-ok" class="horror-btn primary-btn">閉じる</button>
@@ -248,8 +325,8 @@
   </div>
 
   <script src="./ytgame-wrapper.js"></script>
-  <script src="./stages.js?v=7"></script>
-  <script src="./sound.js?v=8"></script>
-  <script src="./game.js?v=8"></script>
+  <script src="./stages.js?v=9"></script>
+  <script src="./sound.js?v=9"></script>
+  <script src="./game.js?v=10"></script>
 </body>
 </html>

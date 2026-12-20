@@ -54,6 +54,11 @@
   let cutinTimer = null;
   let emfRafId = null;
   let emfPhase = 0;
+  let flickerTimer = null;
+  let flickerOffTimer = null;
+  let gazeTimer = null;
+  let introTimer = null;
+  let introClickHandler = null;
 
   // --- DOM Helpers ---
   const $ = (id) => document.getElementById(id);
@@ -70,6 +75,7 @@
     // Play HUD
     hudStageNum: $("hud-stage-num"),
     hudStageTitle: $("hud-stage-title"),
+    hudGimmickPill: $("hud-gimmick-pill"),
     radarPanel: $("radar-panel"),
     emfLeds: $("emf-leds"),
     emfCanvas: $("emf-canvas"),
@@ -106,6 +112,11 @@
 
     // Help Modal
     helpModal: $("help-modal"),
+
+    // Stage Intro Banner
+    stageIntroBanner: $("stage-intro-banner"),
+    stageIntroTitle: $("stage-intro-title"),
+    stageIntroGimmick: $("stage-intro-gimmick"),
 
     // Cut-in & Result
     gameoverCutin: $("gameover-cutin"),
@@ -203,6 +214,9 @@
     el.playScreen.classList.toggle("hidden", name !== "play");
 
     if (name !== "play") {
+      stopGimmickEffects();
+      clearTimeout(toastTimer);
+      el.toast.classList.add("hidden");
       document.body.dataset.threat = "low";
       if (Sound) Sound.setScene("title");
     } else if (Sound) {
@@ -253,6 +267,13 @@
         fixTag.className = "mini-pill";
         fixTag.textContent = "基本装備のみ";
         tags.appendChild(fixTag);
+      }
+
+      if (stage.gimmickBadge) {
+        const gmTag = document.createElement("span");
+        gmTag.className = "mini-pill gimmick-pill";
+        gmTag.textContent = stage.gimmickBadge;
+        tags.appendChild(gmTag);
       }
 
       if (rec) {
@@ -412,6 +433,8 @@
           destroyed: false,
           cleared: false,
           stakeMiss: false,
+          fog: false,
+          forestEdge: false,
           memo: null // null | 'q' | 'x'
         });
       }
@@ -432,6 +455,43 @@
       grid[p.r][p.c].hasCurse = true;
       grid[p.r][p.c].curse = curse;
     });
+
+    // Stage 2: spawn 2-3 dense fog tiles (avoid placing ALL curses under fog)
+    if (stage.gimmick === "fog_gaze") {
+      const [fMin, fMax] = stage.fogCountRange || [2, 3];
+      const fogCount = fMin + Math.floor(Math.random() * (fMax - fMin + 1));
+      const fogCandidates = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) fogCandidates.push({ r, c });
+      }
+      let pickedFog = [];
+      for (let attempt = 0; attempt < 20; attempt++) {
+        for (let i = fogCandidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [fogCandidates[i], fogCandidates[j]] = [fogCandidates[j], fogCandidates[i]];
+        }
+        const sample = fogCandidates.slice(0, fogCount);
+        const cursesInFog = sample.filter(({ r, c }) => grid[r][c].hasCurse).length;
+        if (cursesInFog < stage.curses.length) {
+          pickedFog = sample;
+          break;
+        }
+      }
+      pickedFog.forEach(({ r, c }) => {
+        grid[r][c].fog = true;
+      });
+    }
+
+    // Stage 3: mark deep forest perimeter ring (r===0 || r===n-1 || c===0 || c===n-1)
+    if (stage.gimmick === "knock_forest") {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (r === 0 || r === n - 1 || c === 0 || c === n - 1) {
+            grid[r][c].forestEdge = true;
+          }
+        }
+      }
+    }
 
     const [bMin, bMax] = stage.batteryRange || [6, 9];
     const initBattery = bMin + Math.floor(Math.random() * (bMax - bMin + 1));
@@ -459,14 +519,21 @@
       scanRecords: [],
       rowResult: Array(n).fill(null),
       colResult: Array(n).fill(null),
+      rowFoggy: Array(n).fill(false),
+      colFoggy: Array(n).fill(false),
       crystalResult: {},
       barrierResult: {}, // "r1,c1" -> remaining
+      lastFlashlightScan: null,
+      gazeStreak: 0,
+      jammedLine: null,
+      lastKnockThreshold: 0,
       status: "playing",
       spike: 0.25,
       hoverTarget: null
     };
 
     clearTimeout(cutinTimer);
+    stopGimmickEffects();
     if (Sound && typeof Sound.cancelGameOver === "function") Sound.cancelGameOver();
     stopCutinVideo();
     el.gameoverCutin.classList.add("hidden");
@@ -488,6 +555,215 @@
     updateHUD();
     setLog(stage.briefing);
     syncThreat();
+    showStageIntro(stage);
+    if (stage.gimmick === "flicker") {
+      scheduleFlicker();
+    }
+  }
+
+  // --- Stage Gimmick Helpers ---
+  function hideStageIntro() {
+    if (introTimer) {
+      clearTimeout(introTimer);
+      introTimer = null;
+    }
+    if (el.stageIntroBanner) {
+      if (introClickHandler) {
+        el.stageIntroBanner.removeEventListener("click", introClickHandler);
+        introClickHandler = null;
+      }
+      el.stageIntroBanner.classList.add("hidden");
+    }
+  }
+
+  function showStageIntro(stage) {
+    hideStageIntro();
+    if (!el.stageIntroBanner) return;
+    if (el.stageIntroTitle) {
+      el.stageIntroTitle.textContent = `${stage.number}　${stage.title}`;
+    }
+    if (el.stageIntroGimmick) {
+      el.stageIntroGimmick.textContent = stage.gimmickName || stage.gimmickBadge || "";
+    }
+    el.stageIntroBanner.classList.remove("hidden");
+    introClickHandler = () => hideStageIntro();
+    el.stageIntroBanner.addEventListener("click", introClickHandler);
+    introTimer = setTimeout(() => {
+      hideStageIntro();
+    }, 2200);
+  }
+
+  function stopGimmickEffects() {
+    if (flickerTimer) {
+      clearTimeout(flickerTimer);
+      flickerTimer = null;
+    }
+    if (flickerOffTimer) {
+      clearTimeout(flickerOffTimer);
+      flickerOffTimer = null;
+    }
+    if (gazeTimer) {
+      clearTimeout(gazeTimer);
+      gazeTimer = null;
+    }
+    if (el.playScreen) {
+      el.playScreen.classList.remove("gimmick-flicker", "gaze-warp");
+    }
+    hideStageIntro();
+  }
+
+  function getFlickerIntervalMs() {
+    if (!gameState) return 6500;
+    const ratio = getThreatRatio();
+    const remTurns = Math.max(0, gameState.maxTurns - gameState.turnsUsed);
+    if (remTurns <= 1 || ratio >= 0.8) return 1800;
+    if (ratio >= 0.55) return 3000;
+    if (ratio >= 0.3) return 4800;
+    return 7000;
+  }
+
+  function triggerFlicker() {
+    if (
+      activeScreen !== "play" ||
+      !gameState ||
+      gameState.status !== "playing" ||
+      gameState.stage.gimmick !== "flicker"
+    ) {
+      return;
+    }
+    const ratio = getThreatRatio();
+    const remTurns = Math.max(0, gameState.maxTurns - gameState.turnsUsed);
+    const dur = remTurns <= 1 || ratio >= 0.8 ? 520 : ratio >= 0.55 ? 420 : ratio >= 0.3 ? 340 : 260;
+
+    if (el.playScreen) {
+      el.playScreen.classList.remove("gimmick-flicker");
+      void el.playScreen.offsetWidth;
+      el.playScreen.classList.add("gimmick-flicker");
+      if (flickerOffTimer) clearTimeout(flickerOffTimer);
+      flickerOffTimer = setTimeout(() => {
+        if (el.playScreen) el.playScreen.classList.remove("gimmick-flicker");
+        flickerOffTimer = null;
+      }, dur);
+    }
+    if (Sound && typeof Sound.playFlickerBuzz === "function") {
+      Sound.playFlickerBuzz(remTurns <= 1 ? 0.95 : ratio);
+    }
+  }
+
+  function scheduleFlicker() {
+    if (flickerTimer) {
+      clearTimeout(flickerTimer);
+      flickerTimer = null;
+    }
+    if (
+      activeScreen !== "play" ||
+      !gameState ||
+      gameState.status !== "playing" ||
+      gameState.stage.gimmick !== "flicker"
+    ) {
+      return;
+    }
+    const delay = getFlickerIntervalMs();
+    flickerTimer = setTimeout(() => {
+      flickerTimer = null;
+      triggerFlicker();
+      scheduleFlicker();
+    }, delay);
+  }
+
+  function triggerGazeWarp() {
+    if (el.playScreen) {
+      el.playScreen.classList.remove("gaze-warp");
+      void el.playScreen.offsetWidth;
+      el.playScreen.classList.add("gaze-warp");
+      if (gazeTimer) clearTimeout(gazeTimer);
+      gazeTimer = setTimeout(() => {
+        if (el.playScreen) el.playScreen.classList.remove("gaze-warp");
+        gazeTimer = null;
+      }, 900);
+    }
+    if (Sound && typeof Sound.playGazeWarp === "function") {
+      Sound.playGazeWarp();
+    }
+    flashScreen("miss", 220);
+    shakeScreen();
+  }
+
+  function getFogCount() {
+    if (!gameState) return 0;
+    let cnt = 0;
+    for (let r = 0; r < gameState.n; r++) {
+      for (let c = 0; c < gameState.n; c++) {
+        if (gameState.grid[r][c].fog) cnt++;
+      }
+    }
+    return cnt;
+  }
+
+  function lineHasFog(type, idx) {
+    return getLineCells(type, idx).some(({ r, c }) => gameState.grid[r][c].fog);
+  }
+
+  function clearFogInCells(cells) {
+    const clearedList = [];
+    cells.forEach(({ r, c }) => {
+      const cell = gameState.grid[r][c];
+      if (cell.fog) {
+        cell.fog = false;
+        clearedList.push({ r, c });
+      }
+    });
+    if (clearedList.length > 0) {
+      if (Sound && typeof Sound.playFogClear === "function") {
+        Sound.playFogClear();
+      }
+      animateCells(clearedList, "flash-fog-clear");
+    }
+    return clearedList.length;
+  }
+
+  function isLineJammed(type, idx) {
+    return Boolean(
+      gameState &&
+      gameState.jammedLine &&
+      gameState.jammedLine.type === type &&
+      gameState.jammedLine.idx === idx
+    );
+  }
+
+  function syncFoggyLineRecords() {
+    if (!gameState) return;
+    gameState.scanRecords.forEach((rec) => {
+      if (!rec.foggy) return;
+      const fullCells = getLineCells(rec.type, rec.idx);
+      if (!hasUnresolvedCell(fullCells)) {
+        rec.foggy = false;
+        rec.cells = fullCells;
+        rec.remaining = 0;
+        if (rec.type === "row") {
+          gameState.rowResult[rec.idx] = 0;
+          gameState.rowFoggy[rec.idx] = false;
+        } else {
+          gameState.colResult[rec.idx] = 0;
+          gameState.colFoggy[rec.idx] = false;
+        }
+        return;
+      }
+      const scannedSet = new Set(rec.cells.map((p) => `${p.r},${p.c}`));
+      const unscannedStillOpen = fullCells.some(({ r, c }) => {
+        if (scannedSet.has(`${r},${c}`)) return false;
+        const cell = gameState.grid[r][c];
+        return !cell.cleared && !cell.destroyed;
+      });
+      if (!unscannedStillOpen) {
+        // Every formerly-foggy cell on this line is now individually resolved,
+        // so the partial scan count is now mathematically exact for the full line!
+        rec.foggy = false;
+        rec.cells = fullCells;
+        if (rec.type === "row") gameState.rowFoggy[rec.idx] = false;
+        else gameState.colFoggy[rec.idx] = false;
+      }
+    });
   }
 
   function getRemainingCurses() {
@@ -734,24 +1010,34 @@
       const btn = el.boardGrid.querySelector(`.axis-btn[data-axis="row"][data-idx="${r}"]`);
       if (!btn) continue;
       const val = gameState.rowResult[r];
+      const isFoggy = Boolean(gameState.rowFoggy && gameState.rowFoggy[r]);
       btn.className = "axis-btn";
       if (val === null) {
         btn.textContent = String(r + 1);
       } else {
-        btn.textContent = `${r + 1}:${val}`;
+        btn.textContent = `${r + 1}:${val}${isFoggy ? "~" : ""}`;
         btn.classList.add(val === 0 ? "res-0" : val === 1 ? "res-1" : "res-2");
+        if (isFoggy) btn.classList.add("res-fog");
+      }
+      if (isLineJammed("row", r)) {
+        btn.classList.add("jammed-axis");
       }
     }
     for (let c = 0; c < n; c++) {
       const btn = el.boardGrid.querySelector(`.axis-btn[data-axis="col"][data-idx="${c}"]`);
       if (!btn) continue;
       const val = gameState.colResult[c];
+      const isFoggy = Boolean(gameState.colFoggy && gameState.colFoggy[c]);
       btn.className = "axis-btn";
       if (val === null) {
         btn.textContent = COL_LABELS[c];
       } else {
-        btn.textContent = `${COL_LABELS[c]}:${val}`;
+        btn.textContent = `${COL_LABELS[c]}:${val}${isFoggy ? "~" : ""}`;
         btn.classList.add(val === 0 ? "res-0" : val === 1 ? "res-1" : "res-2");
+        if (isFoggy) btn.classList.add("res-fog");
+      }
+      if (isLineJammed("col", c)) {
+        btn.classList.add("jammed-axis");
       }
     }
 
@@ -764,12 +1050,22 @@
         node.className = "cell";
         node.innerHTML = "";
 
+        if (cell.fog) node.classList.add("fog-cell");
+        if (cell.forestEdge) node.classList.add("forest-edge");
+        if (isLineJammed("row", r) || isLineJammed("col", c)) {
+          node.classList.add("jammed-cell");
+        }
+
         if (cell.destroyed) {
           node.classList.add("destroyed");
-          const main = document.createElement("span");
-          main.className = "cell-main";
-          main.textContent = "✦";
-          node.appendChild(main);
+          const img = document.createElement("img");
+          img.src = "./assets/icons/seal_purified.webp";
+          img.alt = "封";
+          img.className = "seal-icon";
+          img.onerror = function () {
+            this.replaceWith(document.createTextNode("✦"));
+          };
+          node.appendChild(img);
         } else if (revealAll && cell.hasCurse) {
           node.classList.add("revealed-miss");
           const main = document.createElement("span");
@@ -834,6 +1130,55 @@
     if (!gameState) return;
     const remCurses = getRemainingCurses();
     el.hudCurses.textContent = String(remCurses);
+
+    // Live gimmick status pill (null-guarded; preserves base class)
+    if (el.hudGimmickPill) {
+      el.hudGimmickPill.classList.remove("is-warn", "is-danger");
+      const g = gameState.stage.gimmick;
+      if (g === "flicker") {
+        const ratio = getThreatRatio();
+        const remTurns = Math.max(0, gameState.maxTurns - gameState.turnsUsed);
+        if (gameState.status === "clear") {
+          el.hudGimmickPill.textContent = "照明安定";
+        } else if (remTurns <= 1 || ratio >= 0.72) {
+          el.hudGimmickPill.textContent = "蛍光灯 危険明滅";
+          el.hudGimmickPill.classList.add("is-danger");
+        } else if (ratio >= 0.4) {
+          el.hudGimmickPill.textContent = "蛍光灯 激化中";
+          el.hudGimmickPill.classList.add("is-warn");
+        } else {
+          el.hudGimmickPill.textContent = "蛍光灯不安定";
+        }
+      } else if (g === "fog_gaze") {
+        const fogLeft = getFogCount();
+        const fogTxt = fogLeft > 0 ? `濃霧残り${fogLeft}` : "濃霧晴了";
+        if (gameState.gazeStreak >= 2) {
+          el.hudGimmickPill.textContent = `${fogTxt} / 視線侵食`;
+          el.hudGimmickPill.classList.add("is-danger");
+        } else if (gameState.gazeStreak === 1) {
+          el.hudGimmickPill.textContent = `${fogTxt} / 視線注意`;
+          el.hudGimmickPill.classList.add("is-warn");
+        } else {
+          el.hudGimmickPill.textContent = `${fogTxt} / 視線`;
+        }
+      } else if (g === "knock_forest") {
+        if (gameState.jammedLine) {
+          const jLabel =
+            gameState.jammedLine.type === "row"
+              ? `横${gameState.jammedLine.idx + 1}`
+              : `縦${COL_LABELS[gameState.jammedLine.idx]}`;
+          el.hudGimmickPill.textContent = `妨害中: ${jLabel} / 深森`;
+          el.hudGimmickPill.classList.add("is-danger");
+        } else {
+          const interval = gameState.stage.knockInterval || 3;
+          const nextDue = gameState.turnsUsed % interval === interval - 1;
+          el.hudGimmickPill.textContent = nextDue ? "気配強まる / 深森" : "妨害音・深森外周";
+          if (nextDue) el.hudGimmickPill.classList.add("is-warn");
+        }
+      } else {
+        el.hudGimmickPill.textContent = gameState.stage.gimmickBadge || "";
+      }
+    }
 
     // Tool badges & availability
     const dirLabel = gameState.scanOrientation === "row" ? "横 →" : "縦 ↓";
@@ -962,6 +1307,7 @@
     if (count === 0) {
       markCellsCleared(cells);
     }
+    syncFoggyLineRecords();
     propagateLogicalDeductions();
   }
 
@@ -978,6 +1324,7 @@
         }
       }
     });
+    syncFoggyLineRecords();
     propagateLogicalDeductions();
   }
 
@@ -994,10 +1341,15 @@
     const addAutoLine = (type, idx, val) => {
       const cells = getLineCells(type, idx);
       const key = `${type}:${idx}`;
-      if (type === "row") gameState.rowResult[idx] = val;
-      else gameState.colResult[idx] = val;
+      if (type === "row") {
+        gameState.rowResult[idx] = val;
+        gameState.rowFoggy[idx] = false;
+      } else {
+        gameState.colResult[idx] = val;
+        gameState.colFoggy[idx] = false;
+      }
       gameState.scanRecords = gameState.scanRecords.filter((rec) => rec.key !== key);
-      gameState.scanRecords.push({ type, key, cells, remaining: val, idx });
+      gameState.scanRecords.push({ type, key, cells, remaining: val, idx, foggy: false });
       if (val === 0) markCellsCleared(cells);
       deducedAny = true;
       changed = true;
@@ -1007,7 +1359,7 @@
       changed = false;
       guard++;
 
-      // 1. Any constraint with remaining == 0 clears its cells;
+      // 1. Any constraint with remaining == 0 clears its scanned cells;
       //    any area/barrier containing ALL remaining curses clears everything OUTSIDE it!
       gameState.scanRecords.forEach((rec) => {
         if (rec.remaining === 0) {
@@ -1049,15 +1401,16 @@
         }
       }
 
-      // 3. Global sum deductions for rows
+      // 3. Global sum deductions for rows (exclude foggy partial lines!)
       let knownRows = 0;
       let sumRows = 0;
       const unknownRows = [];
       for (let r = 0; r < n; r++) {
-        if (gameState.rowResult[r] !== null) {
+        const isFoggy = Boolean(gameState.rowFoggy && gameState.rowFoggy[r]);
+        if (gameState.rowResult[r] !== null && !isFoggy) {
           knownRows++;
           sumRows += gameState.rowResult[r];
-        } else {
+        } else if (!isFoggy && gameState.rowResult[r] === null && !lineHasFog("row", r)) {
           unknownRows.push(r);
         }
       }
@@ -1067,15 +1420,16 @@
         addAutoLine("row", unknownRows[0], Math.max(0, remTotal - sumRows));
       }
 
-      // 4. Global sum deductions for cols
+      // 4. Global sum deductions for cols (exclude foggy partial lines!)
       let knownCols = 0;
       let sumCols = 0;
       const unknownCols = [];
       for (let c = 0; c < n; c++) {
-        if (gameState.colResult[c] !== null) {
+        const isFoggy = Boolean(gameState.colFoggy && gameState.colFoggy[c]);
+        if (gameState.colResult[c] !== null && !isFoggy) {
           knownCols++;
           sumCols += gameState.colResult[c];
-        } else {
+        } else if (!isFoggy && gameState.colResult[c] === null && !lineHasFog("col", c)) {
           unknownCols.push(c);
         }
       }
@@ -1092,14 +1446,18 @@
   }
 
   function consumeTurnAndCheck(extraMsg, turnCost = 1) {
-    gameState.turnsUsed += turnCost;
+    // Stage 3: previous 1-turn jam auto-clears after completing this action
+    if (gameState.jammedLine) {
+      gameState.jammedLine = null;
+    }
 
-    syncThreat();
-    updateHUD();
-    refreshBoard();
+    gameState.turnsUsed += turnCost;
 
     // Check clear first
     if (getRemainingCurses() === 0) {
+      syncThreat();
+      updateHUD();
+      refreshBoard();
       triggerClear();
       return;
     }
@@ -1107,25 +1465,75 @@
     // Soft-lock check: not enough stakes left
     const remCurses = getRemainingCurses();
     if (gameState.tools.stake < remCurses) {
+      syncThreat();
+      updateHUD();
+      refreshBoard();
       triggerGameOver("破魔の杭が尽き、呪術具を砕ききれなくなった……");
       return;
     }
 
     // Turn limit check
     if (gameState.turnsUsed >= gameState.maxTurns) {
+      syncThreat();
+      updateHUD();
+      refreshBoard();
       triggerGameOver(gameState.stage.gameoverQuote);
       return;
+    }
+
+    // Stage 3: Po...Po...Po... 1-turn interference every knockInterval (3) turns
+    // Uses threshold guard so multi-turn jumps crossing a multiple trigger cleanly once.
+    let knockTriggered = false;
+    if (gameState.stage.gimmick === "knock_forest") {
+      const interval = gameState.stage.knockInterval || 3;
+      const threshold = Math.floor(gameState.turnsUsed / interval) * interval;
+      if (threshold > 0 && threshold > gameState.lastKnockThreshold) {
+        gameState.lastKnockThreshold = threshold;
+        const candidates = [];
+        for (let r = 0; r < gameState.n; r++) {
+          if (hasUnresolvedCell(getLineCells("row", r))) candidates.push({ type: "row", idx: r });
+        }
+        for (let c = 0; c < gameState.n; c++) {
+          if (hasUnresolvedCell(getLineCells("col", c))) candidates.push({ type: "col", idx: c });
+        }
+        if (candidates.length > 0) {
+          const picked = candidates[Math.floor(Math.random() * candidates.length)];
+          gameState.jammedLine = picked;
+          knockTriggered = true;
+          const jLabel = picked.type === "row" ? `${picked.idx + 1}行目` : `${COL_LABELS[picked.idx]}列目`;
+          if (Sound && typeof Sound.playHasshakuKnock === "function") {
+            Sound.playHasshakuKnock();
+          }
+          flashScreen("miss", 190);
+          shakeScreen();
+          showToast(`「ぽ…ぽ…」${jLabel}が妨害された！（1手凍結）`);
+          setLog(`「ぽ…ぽ…」${jLabel}が妨害され、次の1手は走査不可。`, "strong");
+        }
+      }
+    }
+
+    syncThreat();
+    updateHUD();
+    refreshBoard();
+
+    if (gameState.stage.gimmick === "flicker") {
+      scheduleFlicker();
     }
 
     // Last-chance dread cue when exactly 1 turn remains
     const remTurns = gameState.maxTurns - gameState.turnsUsed;
     if (remTurns === 1) {
-      setLog("……すぐ後ろに、いる。次の一手で決めるしかない。", "strong");
+      setLog(
+        knockTriggered
+          ? "「ぽ…ぽ…」すぐ後ろにいる。次の一手で決めるしかない……！"
+          : "……すぐ後ろに、いる。次の一手で決めるしかない。",
+        "strong"
+      );
       return;
     }
 
     // Occasionally blend ambient dread message
-    if (!extraMsg) {
+    if (!extraMsg && !knockTriggered) {
       const ratio = getThreatRatio();
       const logs = gameState.stage.ambientLogs;
       const pool = ratio >= 0.72 ? logs.critical : ratio >= 0.5 ? logs.high : ratio >= 0.3 ? logs.mid : logs.low;
@@ -1177,6 +1585,8 @@
 
     if (toolId === "lineScan" && gameState.selectedTool === "lineScan") {
       gameState.scanOrientation = gameState.scanOrientation === "row" ? "col" : "row";
+      gameState.gazeStreak = 0;
+      gameState.lastFlashlightScan = null;
       showToast(gameState.scanOrientation === "row" ? "懐中電灯：横（行）スキャン" : "懐中電灯：縦（列）スキャン");
     } else if (toolId === "memo" && gameState.selectedTool === "memo") {
       gameState.selectedTool = "lineScan";
@@ -1205,13 +1615,19 @@
     }
 
     gameState.tools.rosary--;
+    gameState.gazeStreak = 0;
+    gameState.lastFlashlightScan = null;
+
+    const fogCleared = clearFogInCells([...rowCells, ...colCells]);
     const rowCnt = countUnbroken(rowCells);
     const colCnt = countUnbroken(colCells);
     gameState.rowResult[r] = rowCnt;
     gameState.colResult[c] = colCnt;
+    gameState.rowFoggy[r] = false;
+    gameState.colFoggy[c] = false;
 
-    recordScan("row", `row:${r}`, rowCells, rowCnt, { idx: r });
-    recordScan("col", `col:${c}`, colCells, colCnt, { idx: c });
+    recordScan("row", `row:${r}`, rowCells, rowCnt, { idx: r, foggy: false });
+    recordScan("col", `col:${c}`, colCells, colCnt, { idx: c, foggy: false });
     animateCells([...rowCells, ...colCells], "flash-rosary");
 
     const maxCnt = Math.max(rowCnt, colCnt);
@@ -1219,8 +1635,9 @@
     gameState.spike = maxCnt >= 2 ? 0.96 : maxCnt === 1 ? 0.72 : 0.3;
     if (maxCnt >= 2) shakeScreen();
 
+    const fogNote = fogCleared > 0 ? `（濃霧${fogCleared}マス晴了）` : "";
     setLog(
-      `✝️ ロザリオ(${coordName(r, c)})：${r + 1}行に ${rowCnt}個 ／ ${COL_LABELS[c]}列に ${colCnt}個 反応！`,
+      `✝️ ロザリオ(${coordName(r, c)})：${r + 1}行に ${rowCnt}個 ／ ${COL_LABELS[c]}列に ${colCnt}個 反応！${fogNote}`,
       maxCnt >= 2 ? "strong" : maxCnt === 1 ? "hit" : ""
     );
 
@@ -1284,6 +1701,10 @@
 
     gameState.barrierStart = null;
     gameState.tools.barrier--;
+    gameState.gazeStreak = 0;
+    gameState.lastFlashlightScan = null;
+
+    const fogCleared = clearFogInCells(cells);
     const count = countUnbroken(cells);
     const remTotal = getRemainingCurses();
     const key = `barrier:${r1},${c1}:${r2},${c2}`;
@@ -1295,12 +1716,13 @@
     gameState.spike = count === 0 ? 0.35 : count >= 2 ? 0.96 : 0.78;
     if (count >= 2) shakeScreen();
 
+    const fogNote = fogCleared > 0 ? `（濃霧${fogCleared}マス晴了）` : "";
     if (count === 0) {
-      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：反応なし！ 結界内をすべて安全確定。`);
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：反応なし！ 結界内をすべて安全確定。${fogNote}`);
     } else if (count === remTotal) {
-      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：残り ${count}個 すべてが中！ 外側を暗転確定。`, "strong");
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：残り ${count}個 すべてが中！ 外側を暗転確定。${fogNote}`, "strong");
     } else {
-      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：範囲内に ${count}個 の気配！`, count >= 2 ? "strong" : "hit");
+      setLog(`🪨 結界石(${coordName(r1, c1)}–${coordName(r2, c2)})：範囲内に ${count}個 の気配！${fogNote}`, count >= 2 ? "strong" : "hit");
     }
 
     if (gameState.tools.barrier <= 0) {
@@ -1357,36 +1779,86 @@
       showToast("懐中電灯の電池が切れた……他の除霊具を使え");
       return;
     }
-    const cells = getLineCells(type, idx);
     const label = type === "row" ? `${idx + 1}行目` : `${COL_LABELS[idx]}列目`;
 
+    // Stage 3: jammed axis blocks scanning without consuming a turn
+    if (isLineJammed(type, idx)) {
+      if (Sound) Sound.playClick();
+      showToast(`「ぽ…ぽ…」${label}は妨害中で走査不可（別行動で解除）`);
+      return;
+    }
+
+    const cells = getLineCells(type, idx);
     if (!hasUnresolvedCell(cells)) {
       showToast(`${label}はすでに安全確定済みです`);
       return;
     }
 
+    const clearCells = cells.filter(({ r, c }) => !gameState.grid[r][c].fog);
+    const hasFog = clearCells.length < cells.length;
+    if (hasFog && !hasUnresolvedCell(clearCells)) {
+      showToast("霧の中は懐中電灯では照らせない（水晶・ロザリオ・結界石・杭を使用）");
+      return;
+    }
+
     gameState.tools.lineScan--;
-    const count = countUnbroken(cells);
+
+    // Stage 2: Don't Look / Gaze Penalty
+    let turnCost = 1;
+    let gazeMsg = "";
+    if (gameState.stage.gimmick === "fog_gaze") {
+      const prev = gameState.lastFlashlightScan;
+      if (prev && prev.type === type && Math.abs(idx - prev.idx) === 1 && prev.count >= 1) {
+        gameState.gazeStreak++;
+        triggerGazeWarp();
+        if (gameState.gazeStreak === 1) {
+          gazeMsg = " / 見てはいけない…視線が合いかけた！";
+          showToast("……見てはいけない！ 続けて隣を覗くと視線が合う！");
+        } else {
+          turnCost = 2;
+          gazeMsg = " / 目が合った！（+1手ペナルティ）";
+          showToast("目が合った……！ 視線の侵食で気配が急接近（+1手）！");
+        }
+      } else {
+        gameState.gazeStreak = 0;
+      }
+    }
+
+    const scannedCells = hasFog ? clearCells : cells;
+    const count = countUnbroken(scannedCells);
     const key = `${type}:${idx}`;
-    if (type === "row") gameState.rowResult[idx] = count;
-    else gameState.colResult[idx] = count;
+    if (type === "row") {
+      gameState.rowResult[idx] = count;
+      gameState.rowFoggy[idx] = hasFog;
+    } else {
+      gameState.colResult[idx] = count;
+      gameState.colFoggy[idx] = hasFog;
+    }
 
-    recordScan(type, key, cells, count, { idx });
-    animateCells(cells, "flash-beam");
+    gameState.lastFlashlightScan = { type, idx, count };
 
+    recordScan(type, key, scannedCells, count, { idx, foggy: hasFog });
+    animateCells(scannedCells, "flash-beam");
+
+    const fogNote = hasFog ? "（※濃霧マスは透過不可のため概数~）" : "";
     if (count === 0) {
       if (Sound) Sound.playScanEmpty();
       gameState.spike = 0.25;
-      setLog(`${label}：反応なし……この列は暗く沈み、安全が確定した。`);
+      setLog(
+        hasFog
+          ? `${label}：霧以外の範囲は反応なし（${count}~）${fogNote}${gazeMsg}`
+          : `${label}：反応なし……この列は暗く沈み、安全が確定した。${gazeMsg}`,
+        turnCost > 1 ? "strong" : ""
+      );
     } else if (count === 1) {
       if (Sound) Sound.playScanHit(1);
       gameState.spike = 0.72;
-      setLog(`${label}：「キィィン……」微弱な共鳴！ 未破壊の呪術具が 1個 潜んでいる。`, "hit");
+      setLog(`${label}：「キィィン……」微弱な共鳴！ ${hasFog ? `霧以外に ${count}~ 個` : "未破壊の呪術具が 1個"} 潜んでいる。${fogNote}${gazeMsg}`, turnCost > 1 ? "strong" : "hit");
     } else {
       if (Sound) Sound.playScanHit(count);
       gameState.spike = 1.0;
       shakeScreen();
-      setLog(`${label}：激しい不協和音！！ 未破壊の呪術具が ${count}個 もある！`, "strong");
+      setLog(`${label}：激しい不協和音！！ ${hasFog ? `霧以外に ${count}~ 個` : `未破壊の呪術具が ${count}個`} もある！${fogNote}${gazeMsg}`, "strong");
     }
 
     if (gameState.tools.lineScan === 0) {
@@ -1396,7 +1868,7 @@
       showToast("懐中電灯の明かりが弱まっている……もうすぐ切れそうだ");
     }
 
-    consumeTurnAndCheck(true);
+    consumeTurnAndCheck(true, turnCost);
   }
 
   function executeAreaScan(r, c) {
@@ -1411,6 +1883,10 @@
     }
 
     gameState.tools.areaScan--;
+    gameState.gazeStreak = 0;
+    gameState.lastFlashlightScan = null;
+
+    const fogCleared = clearFogInCells(cells);
     const count = countUnbroken(cells);
     const key = `area:${r},${c}`;
     gameState.crystalResult[`${r},${c}`] = count;
@@ -1420,11 +1896,12 @@
     if (Sound) Sound.playCrystal(count);
     gameState.spike = count === 0 ? 0.3 : count === 1 ? 0.78 : 1.0;
 
+    const fogNote = fogCleared > 0 ? `（濃霧${fogCleared}マス晴了）` : "";
     if (count === 0) {
-      setLog(`${coordName(r, c)} 周囲3×3：水晶は曇らない。この範囲は安全確定。`);
+      setLog(`${coordName(r, c)} 周囲3×3：水晶は曇らない。この範囲は安全確定。${fogNote}`);
     } else {
       setLog(
-        `${coordName(r, c)} 周囲3×3：水晶が${count >= 2 ? "激しく" : ""}明滅！ 範囲内に ${count}個 反応あり。`,
+        `${coordName(r, c)} 周囲3×3：水晶が${count >= 2 ? "激しく" : ""}明滅！ 範囲内に ${count}個 反応あり。${fogNote}`,
         count >= 2 ? "strong" : "hit"
       );
       if (count >= 2) shakeScreen();
@@ -1450,7 +1927,12 @@
     }
 
     gameState.tools.stake--;
+    gameState.gazeStreak = 0;
+    gameState.lastFlashlightScan = null;
     cell.memo = null;
+
+    const fogCleared = clearFogInCells([{ r, c }]);
+    let turnCost = 1;
 
     if (cell.hasCurse) {
       cell.destroyed = true;
@@ -1462,20 +1944,31 @@
       animateCells([{ r, c }], "flash-hit");
 
       const rem = getRemainingCurses();
+      const fogNote = fogCleared > 0 ? "（濃霧晴了）" : "";
       setLog(
         rem === 0
-          ? `${coordName(r, c)}：『${cell.curse.name}』を破壊！ 全ての呪術具を掃った！`
-          : `${coordName(r, c)}：『${cell.curse.name}』を砕いた！ 残り ${rem}個……！`,
+          ? `${coordName(r, c)}：『${cell.curse.name}』を破壊！ 全ての呪術具を掃った！${fogNote}`
+          : `${coordName(r, c)}：『${cell.curse.name}』を砕いた！ 残り ${rem}個……！${fogNote}`,
         "purify"
       );
     } else {
       cell.stakeMiss = true;
       cell.cleared = true;
-      if (Sound) Sound.playStakeMiss();
+      syncFoggyLineRecords();
+      propagateLogicalDeductions();
       flashScreen("miss", 260);
       shakeScreen();
       gameState.spike = 0.85;
-      setLog(`${coordName(r, c)}：空振り……！ 杭を無駄にし、怪異が近づいた。`, "strong");
+      const fogNote = fogCleared > 0 ? "（濃霧晴了）" : "";
+      if (cell.forestEdge) {
+        turnCost = gameState.stage.forestEdgePenalty || 2;
+        if (Sound && typeof Sound.playBranchSnap === "function") Sound.playBranchSnap();
+        else if (Sound) Sound.playStakeMiss();
+        setLog(`${coordName(r, c)}：空振り……枯れ枝を踏み折った！ 気配が一気に接近（2手分進行）。${fogNote}`, "strong");
+      } else {
+        if (Sound) Sound.playStakeMiss();
+        setLog(`${coordName(r, c)}：空振り……！ 杭を無駄にし、怪異が近づいた。${fogNote}`, "strong");
+      }
     }
 
     // Keep stake selected if more remain and curses remain; otherwise switch back
@@ -1483,12 +1976,13 @@
       autoFallbackTool();
     }
 
-    consumeTurnAndCheck(true);
+    consumeTurnAndCheck(true, turnCost);
   }
 
   // --- Clear & Game Over ---
   function triggerClear() {
     gameState.status = "clear";
+    stopGimmickEffects();
     if (Sound) {
       Sound.setScene("clear");
       Sound.playClear();
@@ -1546,6 +2040,7 @@
 
   function triggerGameOver(quote) {
     gameState.status = "gameover";
+    stopGimmickEffects();
     if (Sound) {
       Sound.setScene("gameover");
       Sound.playGameOver(gameState.stage.soundProfile);
@@ -1716,6 +2211,7 @@
         Sound.playClick();
       }
       clearTimeout(cutinTimer);
+      stopGimmickEffects();
       stopCutinVideo();
       el.gameoverCutin.classList.add("hidden");
       el.resultModal.classList.add("hidden");

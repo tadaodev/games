@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>tocoon — Instant HTML5 Casual Games</title>
   <meta name="description" content="tocoon creates lightweight, instant-play HTML5 casual puzzle & action games for mobile and desktop browsers." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%2338bdf8' font-family='sans-serif' font-weight='900'%3Et%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -53,26 +54,37 @@
 
       <article class="game-card featured reiso-card">
         <div class="card-banner reiso-banner">
-          <div class="reiso-banner-shade"></div>
+          <div class="reiso-banner-fog" aria-hidden="true"></div>
+          <div class="reiso-banner-shade" aria-hidden="true"></div>
+          <div class="reiso-banner-frame" aria-hidden="true"></div>
           <div class="reiso-banner-title">
-            <span class="reiso-kanji">霊掃</span>
-            <span class="reiso-sub">REISO</span>
+            <img
+              class="reiso-logo-img"
+              src="./reiso/assets/logo_reiso.webp?v=1"
+              alt="霊掃"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="reiso-logo-fallback" style="display:none;">
+              <span class="reiso-kanji">霊掃</span>
+              <span class="reiso-sub">REISO</span>
+            </div>
+            <span class="reiso-banner-kicker">機密調査記録 — REISO</span>
           </div>
-          <span class="tag-new tag-horror">NEW DEMO</span>
+          <span class="tag-new tag-horror">UPDATED</span>
         </div>
-        <div class="card-body">
+        <div class="card-body reiso-body">
           <div class="card-meta">
-            <span class="genre genre-horror">Horror Deduction Puzzle</span>
+            <span class="genre genre-horror">Japanese Survival-Horror Puzzle</span>
             <span class="platforms">Mobile &amp; Desktop</span>
           </div>
           <h3>霊掃 — REISO</h3>
           <p>
-            A zero-movement turn-based Japanese horror deduction puzzle. Scan dark grids with your EMF radar &amp; spirit tools to locate and destroy hidden cursed relics before the entity closes in.
+            A zero-movement turn-based Japanese survival-horror deduction puzzle. Read an analog EMF bezel, endure stage-specific anomalies, and shatter cursed relics before the entity reaches your back.
           </p>
-          <ul class="feature-list">
-            <li>3 Playable Urban Legend Stages (Kisaragi, Kunekune, Hasshaku)</li>
-            <li>Live EMF Waveform, Procedural Horror Audio &amp; Cut-In Scare</li>
-            <li>Customizable Loadout (Crystal 3×3, Rosary, Barrier Stones, Stakes)</li>
+          <ul class="feature-list reiso-features">
+            <li><strong>Stage Gimmicks:</strong> Flickering Lights (Kisaragi), Dense Fog &amp; Gaze Penalty (Kunekune), Knock Interference &amp; Deep Forest (Hasshaku)</li>
+            <li><strong>Redesigned Horror UI:</strong> Case-File Dossiers, Brushed-Metal EMF Detector &amp; Custom Exorcism Tool Kit</li>
+            <li><strong>Loadout &amp; Audio:</strong> Flashlight, Crystal 3×3, Rosary, Barrier Stones, Stakes &amp; Silence-to-Scream Scare</li>
           </ul>
           <a class="play-btn play-btn-horror" href="./reiso/">▶ Play Now</a>
         </div>

@@ -1098,6 +1098,182 @@
         }
       }, 1750);
       this._gameoverTimers.push(screamTimer);
+    },
+
+    // --- Stage Gimmick SFX ---
+    playFlickerBuzz(intensity = 0.5) {
+      if (!this.enabled || !this.ctx || this.activeScene === "gameover") return;
+      if (this.ctx.state !== "running") return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const eff = Math.max(0.15, Math.min(1, Number(intensity) || 0.5));
+      const dur = 0.16 + eff * 0.22;
+
+      // Fluorescent ballast 100/120Hz hum + subtle electrical crackle
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(100, now);
+      osc.frequency.setValueAtTime(120, now + dur * 0.45);
+      filter.type = "bandpass";
+      filter.frequency.value = 340 + eff * 420;
+      filter.Q.value = 2.8;
+
+      const peak = 0.032 + eff * 0.055;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.015);
+      g.gain.setValueAtTime(peak * 0.25, now + dur * 0.3);
+      g.gain.setValueAtTime(peak * 1.1, now + dur * 0.48);
+      g.gain.setValueAtTime(peak * 0.2, now + dur * 0.68);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(this.compressor);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+
+      this._playStaticBurst(0.02 + eff * 0.045, 0.09);
+    },
+
+    playFogClear() {
+      this.unlock();
+      if (!this.enabled || !this.ctx || this.activeScene === "gameover") return;
+      if (!this.noiseBuffer) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Soft airy mist dispersion sweep
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(1900, now + 0.38);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.095, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(this.compressor);
+      src.start(now);
+      src.stop(now + 0.48);
+
+      // Gentle clearing chime shimmer
+      [659.25, 987.77].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, now + 0.05 + idx * 0.06);
+        og.gain.setValueAtTime(0.0001, now + 0.05 + idx * 0.06);
+        og.gain.linearRampToValueAtTime(0.055, now + 0.08 + idx * 0.06);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.52 + idx * 0.06);
+        osc.connect(og);
+        og.connect(this.compressor);
+        osc.start(now + 0.05 + idx * 0.06);
+        osc.stop(now + 0.62 + idx * 0.06);
+      });
+    },
+
+    playGazeWarp() {
+      this.unlock();
+      this._vibrate([55, 30, 85]);
+      if (!this.enabled || !this.ctx || this.activeScene === "gameover") return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Dissonant bending warp drone ("eyes met")
+      [185, 198, 554].forEach((baseFreq, idx) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = idx === 2 ? "sine" : "sawtooth";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * (idx === 1 ? 0.68 : 1.18), now + 0.42);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.78);
+        filter.type = "lowpass";
+        filter.frequency.value = idx === 2 ? 2200 : 720;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(idx === 2 ? 0.065 : 0.085, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.82);
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(this.compressor);
+        osc.start(now);
+        osc.stop(now + 0.88);
+      });
+      this._playStaticBurst(0.09, 0.28);
+    },
+
+    playHasshakuKnock() {
+      this.unlock();
+      this._vibrate([45, 70, 45, 70, 65]);
+      if (!this.enabled || !this.ctx || this.activeScene === "gameover") return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // 3 hollow wooden door knocks + faint low "po... po..." formant
+      [0, 0.2, 0.42].forEach((offset, idx) => {
+        const t = now + offset;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(165 - idx * 8, t);
+        osc.frequency.exponentialRampToValueAtTime(52, t + 0.085);
+        g.gain.setValueAtTime(0.24, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        osc.connect(g);
+        g.connect(this.compressor);
+        osc.start(t);
+        osc.stop(t + 0.13);
+      });
+
+      this._playPoVoice(0.55);
+    },
+
+    playBranchSnap() {
+      this.unlock();
+      this._vibrate([35, 25, 75]);
+      if (!this.enabled || !this.ctx || this.activeScene === "gameover") return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Sharp dried-twig crack transient
+      [0, 0.038].forEach((offset, idx) => {
+        const t = now + offset;
+        if (this.noiseBuffer) {
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = "bandpass";
+          hp.frequency.value = idx === 0 ? 2400 : 1650;
+          hp.Q.value = 1.9;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(idx === 0 ? 0.34 : 0.2, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + (idx === 0 ? 0.055 : 0.095));
+          src.connect(hp);
+          hp.connect(g);
+          g.connect(this.compressor);
+          src.start(t);
+          src.stop(t + 0.12);
+        }
+      });
+
+      const snap = ctx.createOscillator();
+      const sg = ctx.createGain();
+      snap.type = "triangle";
+      snap.frequency.setValueAtTime(420, now);
+      snap.frequency.exponentialRampToValueAtTime(88, now + 0.065);
+      sg.gain.setValueAtTime(0.22, now);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      snap.connect(sg);
+      sg.connect(this.compressor);
+      snap.start(now);
+      snap.stop(now + 0.1);
     }
   };
 
