@@ -474,6 +474,31 @@
     flashScreen("miss", 200);
     shakeScreen();
   }
+  function markCellsSafe(keys) {
+    const added = [];
+    if (!gameState) return added;
+    keys.forEach((k) => {
+      if (gameState.lockedCells.has(k) || gameState.safeCells.has(k)) return;
+      gameState.safeCells.add(k);
+      gameState.currentPins.delete(k);
+      delete gameState.memoMarks[k];
+      added.push(k);
+    });
+    return added;
+  }
+
+  function flashCells(keys, cls = "flash-safe") {
+    if (!keys || keys.length === 0) return;
+    keys.forEach((k) => {
+      const { r, c } = parseKey(k);
+      const node = el.boardGrid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      if (!node) return;
+      node.classList.remove(cls);
+      void node.offsetWidth;
+      node.classList.add(cls);
+    });
+  }
+
   function clearHistoryFog() {
     if (!gameState) return 0;
     let cnt = 0;
@@ -872,15 +897,16 @@
       setLog(`懐中電灯：${label}に呪術具の気配あり！（位置は未確定）`, "hit");
       showToast(`${label}：反応あり！`);
     } else {
+      const lineKeys = [];
       for (let i = 0; i < gameState.n; i++) {
-        const rk = type === "row" ? keyOf(idx, i) : keyOf(i, idx);
-        if (!gameState.lockedCells.has(rk)) {
-          gameState.safeCells.add(rk);
-          gameState.currentPins.delete(rk);
-        }
+        lineKeys.push(type === "row" ? keyOf(idx, i) : keyOf(i, idx));
       }
-      setLog(`懐中電灯：${label}は反応なし……全マスを安全確定。`);
-      showToast(`${label}：反応なし（安全確定）`);
+      const added = markCellsSafe(lineKeys);
+      setLog(`懐中電灯：${label}は反応なし……全マスに ×（安全確定）。`);
+      showToast(`${label}：反応なし（× 記録）`);
+      renderAll();
+      flashCells(added);
+      return;
     }
     renderAll();
   }
@@ -1001,10 +1027,7 @@
       [safeCandidates[i], safeCandidates[j]] = [safeCandidates[j], safeCandidates[i]];
     }
     const picked = safeCandidates.slice(0, 4);
-    picked.forEach((pk) => {
-      gameState.safeCells.add(pk);
-      gameState.currentPins.delete(pk);
-    });
+    const added = markCellsSafe(picked);
     gameState.skills.rosary--;
     gameState.skillUsedThisTurn = true;
     gameState.pendingSkill = null;
@@ -1015,9 +1038,10 @@
 
     const names = picked.map((pk) => { const { r, c } = parseKey(pk); return coordName(r, c); }).join("・");
     const fogNote = clearedFog > 0 ? "（履歴の濃霧も晴了）" : "";
-    setLog(`ロザリオ発動：${names} を安全除外！${fogNote}`, "purify");
-    showToast(`安全マスを${picked.length}箇所除外！`);
+    setLog(`ロザリオ発動：${names} に ×（安全除外）！${fogNote}`, "purify");
+    showToast(`${names} に × を記録！`);
     renderAll();
+    flashCells(added);
   }
 
   function executeCrystal() {
@@ -1059,6 +1083,7 @@
     gameState.pendingSkill = null;
     if (Sound) Sound.playSkillUse("barrier");
 
+    let addedSafe = [];
     if (gameState.secretSet.has(k)) {
       lockSecretCell(k);
       flashScreen("hit", 260);
@@ -1066,8 +1091,6 @@
       setLog(`結界石：${coordName(r, c)} は HIT！ 封印確定！`, "purify");
       showToast(`${coordName(r, c)} が完全一致！`);
     } else {
-      gameState.safeCells.add(k);
-      gameState.currentPins.delete(k);
       const lastPinSet = new Set(last.pins);
       const unmatchedSecrets = Array.from(gameState.secretSet).filter((sk) => !lastPinSet.has(sk));
       const isBlow = unmatchedSecrets.some((sk) => {
@@ -1075,16 +1098,26 @@
         return s.r === r || s.c === c;
       });
       if (isBlow) {
+        addedSafe = markCellsSafe([k]);
         gameState.spike = 0.72;
         setLog(`結界石：${coordName(r, c)} は BLOW！（同じ縦横に未発見の呪術具あり）`, "hit");
         showToast(`${coordName(r, c)}：縦横に気配あり！`);
       } else {
+        const safeKeys = [k];
+        for (let i = 0; i < gameState.n; i++) {
+          const rk = keyOf(r, i);
+          const ck = keyOf(i, c);
+          if (!lastPinSet.has(rk)) safeKeys.push(rk);
+          if (!lastPinSet.has(ck)) safeKeys.push(ck);
+        }
+        addedSafe = markCellsSafe(safeKeys);
         gameState.spike = 0.36;
-        setLog(`結界石：${coordName(r, c)} は外れ（縦横に未発見の呪術具なし）。`);
-        showToast(`${coordName(r, c)}：縦横に気配なし`);
+        setLog(`結界石：${coordName(r, c)} は外れ（縦横の安全マスに × 記録）。`);
+        showToast(`${coordName(r, c)}：縦横に気配なし（× 記録）`);
       }
     }
     renderAll();
+    flashCells(addedSafe);
   }
 
   function lockSecretCell(k) {
@@ -1203,6 +1236,22 @@
     }
 
     // Fresh unlocked pins for next turn (ghost overlay stays visible for easy sliding!)
+    let autoSafe = [];
+    const lockedIncluded = Array.from(gameState.lockedCells).every((lk) => pins.includes(lk));
+    if (lockedIncluded && hits === gameState.lockedCells.size && blows === 0) {
+      const crossKeys = [];
+      pins.forEach((pk) => {
+        if (gameState.lockedCells.has(pk)) return;
+        const { r, c } = parseKey(pk);
+        for (let i = 0; i < gameState.n; i++) {
+          crossKeys.push(keyOf(r, i));
+          crossKeys.push(keyOf(i, c));
+        }
+      });
+      autoSafe = markCellsSafe(crossKeys);
+      if (autoSafe.length > 0) extraLog += "（縦横に × 自動記録）";
+    }
+
     gameState.currentPins = new Set(gameState.lockedCells);
 
     const remTurns = gameState.maxTurns - gameState.turnsUsed;
@@ -1220,6 +1269,7 @@
 
     syncThreat();
     renderAll();
+    flashCells(autoSafe);
     if (gameState.stage.gimmick === "flicker") scheduleFlicker();
   }
 
