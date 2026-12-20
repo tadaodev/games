@@ -442,3 +442,18 @@ body {
 .play-btn-horror:hover {
   filter: brightness(1.14);
 }
+
+.reiso2-ni-pill {
+  display: inline-block;
+  padding: 2px 12px;
+  border: 1px solid rgba(235, 118, 118, 0.72);
+  border-radius: 3px;
+  background: rgba(132, 20, 20, 0.88);
+  color: #f8ede2;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 6px #000;
+  box-shadow: 0 3px 12px rgba(138, 22, 22, 0.48);
+}
